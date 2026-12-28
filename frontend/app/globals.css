@@ -80,13 +80,41 @@ body {
   display: none !important;
 }
 
-/* Hide default Google Translate top banner bar so it doesn't shift the header */
+/* Hide Google Translate top banner bar & tooltips completely */
 .goog-te-banner-frame.skiptranslate,
-iframe.goog-te-banner-frame {
+iframe.goog-te-banner-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+body > .skiptranslate {
   display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
 }
 body {
   top: 0px !important;
+  position: static !important;
+}
+
+@keyframes sevarth-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.sevarth-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: sevarth-marquee 38s linear infinite;
+}
+
+.sevarth-ticker:hover .sevarth-ticker-track,
+.sevarth-ticker:focus-within .sevarth-ticker-track {
+  animation-play-state: paused;
 }
 
 @media print {

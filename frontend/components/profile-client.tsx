@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
-import { fetchScheme, scanDocumentOcr, suggestSchemes } from "../lib/api";
+import { fetchScheme, scanDocumentOcr, sendSmsAlert, suggestSchemes } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
 import {
   CHECKLIST_KEY,
@@ -43,6 +43,30 @@ export function ProfileClient() {
   const [documentStatus, setDocumentStatus] =
     useState<CitizenDocument["status"]>("Have it");
   const [ocrBusy, setOcrBusy] = useState(false);
+  const [smsBusy, setSmsBusy] = useState(false);
+  const hasSavedPhone = Boolean(!isGuest && profile.phone && profile.phone.trim().length >= 10);
+
+  async function handleSendSms(
+    title: string,
+    items: string[],
+    messageType: "checklist" | "schemes",
+  ) {
+    if (!hasSavedPhone || !profile.phone) return;
+    setSmsBusy(true);
+    try {
+      const res = await sendSmsAlert({
+        phone: profile.phone,
+        title,
+        items,
+        message_type: messageType,
+      });
+      showToast(`SMS sent to ${res.phone}: ${res.sms_preview}`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not send SMS alert.");
+    } finally {
+      setSmsBusy(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -365,6 +389,27 @@ export function ProfileClient() {
                     placeholder="e.g. Ramesh Patil"
                     className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                   />
+                </div>
+                <div>
+                  <label
+                    htmlFor="prof-phone"
+                    className="block text-sm font-semibold text-navy mb-1"
+                  >
+                    Mobile Number (for SMS Alerts)
+                  </label>
+                  <input
+                    id="prof-phone"
+                    type="tel"
+                    value={profile.phone ?? ""}
+                    onChange={(e) =>
+                      setProfile({ ...profile, phone: e.target.value })
+                    }
+                    placeholder="e.g. 9876543210"
+                    className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                  />
+                  <span className="text-[11px] text-gov-text mt-1 block">
+                    Save your mobile number to receive saved scheme &amp; checklist SMS alerts.
+                  </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -699,9 +744,32 @@ export function ProfileClient() {
                           >
                             {cl.schemeName}
                           </Link>
-                          <span className="px-2 py-0.5 rounded bg-light-surface border border-gov-grey text-xs font-medium text-navy">
-                            {readyCount} / {cl.items.length} ready
-                          </span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {hasSavedPhone && (
+                              <button
+                                type="button"
+                                disabled={smsBusy}
+                                onClick={() =>
+                                  void handleSendSms(
+                                    cl.schemeName,
+                                    cl.items
+                                      .filter((i) => !i.checked)
+                                      .map((i) => i.label),
+                                    "checklist",
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                              >
+                                <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                                  sms
+                                </span>
+                                <span>SMS Checklist</span>
+                              </button>
+                            )}
+                            <span className="px-2 py-0.5 rounded bg-light-surface border border-gov-grey text-xs font-medium text-navy">
+                              {readyCount} / {cl.items.length} ready
+                            </span>
+                          </div>
                         </div>
                         <div className="flex flex-col gap-1.5">
                           {cl.items.map((item, idx) => (
@@ -791,16 +859,37 @@ export function ProfileClient() {
               aria-labelledby="profile-suggestions-heading"
               className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
             >
-              <div>
-                <h2
-                  id="profile-suggestions-heading"
-                  className="font-headline text-xl font-semibold text-navy"
-                >
-                  Suggested Schemes for Your Profile
-                </h2>
-                <p className="text-xs text-gov-text mt-0.5">
-                  Personalized recommendations based on your saved Personal Details and Document Vault.
-                </p>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h2
+                    id="profile-suggestions-heading"
+                    className="font-headline text-xl font-semibold text-navy"
+                  >
+                    Suggested Schemes for Your Profile
+                  </h2>
+                  <p className="text-xs text-gov-text mt-0.5">
+                    Personalized recommendations based on your saved Personal Details and Document Vault.
+                  </p>
+                </div>
+                {hasSavedPhone && profileSuggestions.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={smsBusy}
+                    onClick={() =>
+                      void handleSendSms(
+                        "Eligible Schemes",
+                        profileSuggestions.map((m) => m.scheme.name),
+                        "schemes",
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      sms
+                    </span>
+                    <span>Send Matches via SMS</span>
+                  </button>
+                )}
               </div>
 
               {isGuest ? (

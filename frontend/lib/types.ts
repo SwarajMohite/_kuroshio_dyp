@@ -83,3 +83,9 @@ export type OcrResponse = {
   };
   ocr_engine: string;
 };
+
+export type SmsAlertResponse = {
+  sent: boolean;
+  phone: string;
+  sms_preview: string;
+};

@@ -5,6 +5,7 @@ import type {
   SchemeGuide,
   SchemeMeta,
   SchemeResults,
+  SmsAlertResponse,
   SuggestRequest,
   SuggestResponse,
 } from "./types";
@@ -67,6 +68,18 @@ export function scanDocumentOcr(payload: {
   data_base64: string;
 }) {
   return request<OcrResponse>("/api/ocr", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function sendSmsAlert(payload: {
+  phone: string;
+  title: string;
+  items: string[];
+  message_type: "checklist" | "schemes";
+}) {
+  return request<SmsAlertResponse>("/api/sms-alert", {
     method: "POST",
     body: JSON.stringify(payload),
   });

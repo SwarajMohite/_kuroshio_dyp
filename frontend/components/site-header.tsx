@@ -216,6 +216,37 @@ export function SiteHeader() {
             </Link>
           </div>
         </nav>
+
+        {/* Official Scrolling Announcements Ticker */}
+        <div className="bg-gov-light border-b border-gov-grey overflow-hidden">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center h-9 gap-3">
+            <span className="px-2 py-0.5 rounded bg-navy text-on-navy text-[11px] font-semibold uppercase tracking-wide shrink-0">
+              Updates
+            </span>
+            <div className="sevarth-ticker flex-1 overflow-hidden relative">
+              <div className="sevarth-ticker-track gap-8 text-xs font-medium text-navy whitespace-nowrap">
+                <span>
+                  • PM Surya Ghar: Muft Bijli Yojana rooftop solar subsidy applications open (up to ₹78,000)
+                </span>
+                <span>
+                  • PM-KISAN: Complete mandatory e-KYC via OTP or nearest CSC for upcoming installment
+                </span>
+                <span>
+                  • Use Sahayak AI with Voice (Mic) in 11 Indian languages for instant scheme &amp; document help
+                </span>
+                <span>
+                  • Scan your certificates in Citizen Profile to auto-match schemes &amp; checklists
+                </span>
+                <span aria-hidden="true">
+                  • PM Surya Ghar: Muft Bijli Yojana rooftop solar subsidy applications open (up to ₹78,000)
+                </span>
+                <span aria-hidden="true">
+                  • PM-KISAN: Complete mandatory e-KYC via OTP or nearest CSC for upcoming installment
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </header>
     </>
   );

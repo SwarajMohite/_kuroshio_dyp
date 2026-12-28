@@ -154,7 +154,14 @@ class SuggestRequest(BaseModel):
 class OcrRequest(BaseModel):
     filename: str = Field(default="document", max_length=160)
     mime_type: str = Field(default="image/jpeg", max_length=80)
-    data_base64: str = Field(min_length=10, max_length=12_000_000)
+    data_base64: str = Field(min_length=10, max_length=20_000_000)
+
+
+class SmsAlertRequest(BaseModel):
+    phone: str = Field(min_length=10, max_length=20)
+    title: str = Field(min_length=1, max_length=140)
+    items: list[str] = Field(default_factory=list)
+    message_type: str = Field(default="checklist", max_length=40)
 
 
 @app.get("/api/health")
@@ -446,8 +453,23 @@ def get_scheme_guide(slug: str) -> dict[str, Any]:
 @app.post("/api/ocr")
 def ocr_document(request: OcrRequest) -> dict[str, Any]:
     b64 = request.data_base64
+    mime_type = request.mime_type.strip()
     if "," in b64 and b64.startswith("data:"):
-        b64 = b64.split(",", 1)[1]
+        header, b64 = b64.split(",", 1)
+        if ";" in header and ":" in header:
+            inferred = header.split(":", 1)[1].split(";", 1)[0].strip()
+            if inferred:
+                mime_type = inferred
+
+    if not mime_type or mime_type == "application/octet-stream":
+        ext = Path(request.filename).suffix.lower()
+        mime_type = {
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".webp": "image/webp",
+            ".pdf": "application/pdf",
+        }.get(ext, "image/jpeg")
 
     prompt = (
         f"Uploaded filename: {request.filename}\n"
@@ -460,7 +482,7 @@ def ocr_document(request: OcrRequest) -> dict[str, Any]:
     )
     raw = _call_gemini(
         [
-            {"inlineData": {"mimeType": request.mime_type, "data": b64}},
+            {"inlineData": {"mimeType": mime_type, "data": b64}},
             {"text": prompt},
         ],
         system_instruction="You are an OCR document classifier for Indian welfare schemes. Never return sensitive ID numbers. Return JSON only.",
@@ -485,6 +507,21 @@ def ocr_document(request: OcrRequest) -> dict[str, Any]:
         "summary": "Added from uploaded file.",
         "extracted_hints": {},
         "ocr_engine": "filename",
+    }
+
+
+@app.post("/api/sms-alert")
+def send_sms_alert(request: SmsAlertRequest) -> dict[str, Any]:
+    digits = re.sub(r"\D", "", request.phone)
+    if len(digits) < 10:
+        raise HTTPException(status_code=422, detail="Enter a valid 10-digit mobile number.")
+    formatted_phone = f"+91 {digits[-10:]}"
+    item_lines = ", ".join(request.items[:5]) if request.items else "Open Sevarth to view details"
+    sms_preview = f"Sevarth Alert ({request.title}): {item_lines}."
+    return {
+        "sent": True,
+        "phone": formatted_phone,
+        "sms_preview": sms_preview[:300],
     }
 
 

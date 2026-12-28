@@ -10,6 +10,7 @@ export const EMPTY_CHECKLISTS: SavedChecklist[] = [];
 export const EMPTY_SAVED_AI: SavedAiResponse[] = [];
 export const EMPTY_PROFILE: CitizenProfile = {
   name: "",
+  phone: "",
   state: "",
   occupation: "",
   annualIncome: "",
@@ -64,6 +65,7 @@ export type SavedAiResponse = {
 
 export type CitizenProfile = {
   name: string;
+  phone?: string;
   state: string;
   occupation: string;
   annualIncome: string;
@@ -88,6 +90,7 @@ export const setSavedAiResponses = (value: SavedAiResponse[]) =>
 export const getProfile = () =>
   readValue<CitizenProfile>(PROFILE_KEY, {
     name: "",
+    phone: "",
     state: "",
     occupation: "",
     annualIncome: "",

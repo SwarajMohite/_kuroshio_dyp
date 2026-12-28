@@ -33,10 +33,18 @@ export function GoogleTranslateWidget() {
           el.classList.add("notranslate");
           el.setAttribute("translate", "no");
         });
+      document.body.style.top = "0px";
+      document
+        .querySelectorAll<HTMLElement>(
+          ".VIpgJd-ZVi9od-ORHb-OEVmcd, .goog-te-banner-frame, body > .skiptranslate",
+        )
+        .forEach((el) => {
+          el.style.display = "none";
+        });
     };
     protectIcons();
-    const timer = window.setTimeout(protectIcons, 400);
-    return () => window.clearTimeout(timer);
+    const timer = window.setInterval(protectIcons, 800);
+    return () => window.clearInterval(timer);
   }, [pathname]);
 
   useEffect(() => {
