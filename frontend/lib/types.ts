@@ -36,6 +36,7 @@ export type ChatCitation = {
   field: string;
   excerpt: string;
   source: string;
+  source_type?: "dataset" | "up_to_date_fallback";
 };
 
 export type ChatResponse = {

@@ -133,27 +133,47 @@ export function SahayakClient() {
                   ) : (
                     <div className="bg-light-surface border border-gov-grey rounded p-4 flex flex-col gap-3">
                       <p className="text-sm text-gov-text">{msg.text}</p>
-                      {msg.citations?.map((cit, cIdx) => (
-                        <div
-                          key={`${cit.scheme_slug}-${cIdx}`}
-                          className="bg-gov-light border border-gov-grey rounded p-3 text-xs flex flex-col gap-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <Link
-                              href={`/schemes/${encodeURIComponent(cit.scheme_slug)}`}
-                              className="font-semibold text-gov-primary hover:underline"
-                            >
-                              {cit.scheme_name} →
-                            </Link>
-                            <span className="px-2 py-0.5 rounded bg-light-surface border border-gov-grey text-navy">
-                              {cit.field}
+                      {msg.citations?.map((cit, cIdx) => {
+                        const isFallback = cit.source_type === "up_to_date_fallback";
+                        return (
+                          <div
+                            key={`${cit.scheme_slug}-${cIdx}`}
+                            className="bg-gov-light border border-gov-grey rounded p-3 text-xs flex flex-col gap-1.5"
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              {isFallback ? (
+                                <span className="font-semibold text-navy">
+                                  {cit.scheme_name}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/schemes/${encodeURIComponent(cit.scheme_slug)}`}
+                                  className="font-semibold text-gov-primary hover:underline"
+                                >
+                                  {cit.scheme_name} →
+                                </Link>
+                              )}
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`px-2 py-0.5 rounded font-medium ${
+                                    isFallback
+                                      ? "bg-warning-container text-on-warning-container"
+                                      : "bg-light-surface border border-gov-grey text-navy"
+                                  }`}
+                                >
+                                  {isFallback ? "Up-to-date Fallback" : cit.field}
+                                </span>
+                              </div>
+                            </div>
+                            <p className="text-gov-text whitespace-pre-line">
+                              {cit.excerpt}
+                            </p>
+                            <span className="text-[11px] text-gov-text/80">
+                              Source: {cit.source}
                             </span>
                           </div>
-                          <p className="text-gov-text whitespace-pre-line">
-                            {cit.excerpt}
-                          </p>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>

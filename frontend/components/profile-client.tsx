@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
-import { fetchScheme } from "../lib/api";
+import { fetchScheme, suggestSchemes } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
 import {
   CHECKLIST_KEY,
@@ -20,7 +20,7 @@ import {
   setSavedSchemes,
   type CitizenDocument,
 } from "../lib/storage";
-import type { Scheme } from "../lib/types";
+import type { Scheme, SuggestMatch } from "../lib/types";
 import { useStoredValue } from "../lib/use-stored-value";
 import { syncWorkspaceValue } from "../lib/supabase-workspace";
 
@@ -36,9 +36,40 @@ export function ProfileClient() {
   );
 
   const [savedSchemes, setSavedSchemesList] = useState<Scheme[]>([]);
+  const [profileSuggestions, setProfileSuggestions] = useState<SuggestMatch[]>([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
   const [documentName, setDocumentName] = useState("");
   const [documentStatus, setDocumentStatus] =
     useState<CitizenDocument["status"]>("Have it");
+
+  useEffect(() => {
+    if (isGuest) return;
+    const hasCriteria =
+      profile.state.trim() ||
+      profile.occupation.trim() ||
+      profile.annualIncome.trim();
+    if (!hasCriteria) return;
+
+    let active = true;
+    suggestSchemes({
+      state: profile.state,
+      occupation: profile.occupation,
+      income: profile.annualIncome,
+      limit: 4,
+    })
+      .then((res) => {
+        if (active) setProfileSuggestions(res.items);
+      })
+      .catch(() => {
+        if (active) setProfileSuggestions([]);
+      })
+      .finally(() => {
+        if (active) setSuggestLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isGuest, profile.state, profile.occupation, profile.annualIncome]);
 
   useEffect(() => {
     let active = true;
@@ -580,6 +611,94 @@ export function ProfileClient() {
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </section>
+
+            {/* Suggested Schemes Based on Logged-In Profile */}
+            <section
+              aria-labelledby="profile-suggestions-heading"
+              className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2
+                    id="profile-suggestions-heading"
+                    className="font-headline text-xl font-semibold text-navy"
+                  >
+                    Suggested Schemes for Your Profile
+                  </h2>
+                  <p className="text-xs text-gov-text mt-0.5">
+                    Personalized recommendations from dataset.csv based on your saved State, Occupation, and Income.
+                  </p>
+                </div>
+              </div>
+
+              {isGuest ? (
+                <div className="p-4 rounded bg-gov-light border border-gov-grey flex items-center justify-between gap-4">
+                  <span className="text-xs text-gov-text">
+                    Sign in and save your Personal Details to unlock profile-based scheme suggestions.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAuthModal(
+                        "Sign in to save your profile and get personalized scheme suggestions.",
+                      )
+                    }
+                    className="shrink-0 px-3 py-1.5 rounded bg-gov-primary text-on-gov-primary text-xs font-semibold cursor-pointer"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              ) : !profile.state.trim() &&
+                !profile.occupation.trim() &&
+                !profile.annualIncome.trim() ? (
+                <p className="text-sm text-gov-text">
+                  Fill in your State, Occupation, or Annual Income on the left and save to see personalized scheme suggestions here.
+                </p>
+              ) : suggestLoading ? (
+                <p className="text-sm text-gov-text">Matching schemes to your profile...</p>
+              ) : profileSuggestions.length === 0 ? (
+                <p className="text-sm text-gov-text">
+                  No direct profile matches found. Try updating your occupation keyword or{" "}
+                  <Link href="/sahayak" className="text-gov-primary font-semibold hover:underline">
+                    ask Sahayak AI →
+                  </Link>
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {profileSuggestions.map((match) => (
+                    <div
+                      key={match.scheme.slug}
+                      className="p-4 rounded border border-gov-grey bg-gov-light flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex flex-wrap gap-1 mb-2">
+                          {match.match_reasons.map((r) => (
+                            <span
+                              key={r}
+                              className="px-2 py-0.5 rounded bg-success-container text-on-success-container text-[11px] font-medium"
+                            >
+                              {r}
+                            </span>
+                          ))}
+                        </div>
+                        <h3 className="font-semibold text-sm text-navy">
+                          {match.scheme.name}
+                        </h3>
+                        <p className="text-xs text-gov-text mt-1 line-clamp-2">
+                          {match.scheme.benefits || match.scheme.details}
+                        </p>
+                      </div>
+                      <Link
+                        href={`/schemes/${encodeURIComponent(match.scheme.slug)}`}
+                        className="text-xs font-semibold text-gov-primary hover:underline"
+                      >
+                        Check Eligibility &amp; Docs →
+                      </Link>
+                    </div>
+                  ))}
                 </div>
               )}
             </section>

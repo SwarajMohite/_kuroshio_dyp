@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import csv
+import json
+import math
 import os
 import re
+import urllib.parse
+import urllib.request
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -290,6 +294,149 @@ def get_scheme(slug: str) -> dict[str, Any]:
     raise HTTPException(status_code=404, detail="Scheme not found in the supplied dataset.")
 
 
+STOP_WORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
+    "have", "has", "had", "not", "but", "what", "who", "how", "can", "all",
+    "scheme", "schemes", "yojana", "government", "india", "please", "tell",
+    "about", "which", "will", "should", "must", "any", "into", "under",
+}
+
+UP_TO_DATE_FALLBACK: tuple[dict[str, Any], ...] = (
+    {
+        "scheme_name": "PM Surya Ghar: Muft Bijli Yojana (2024–2026)",
+        "scheme_slug": "pm-surya-ghar-muft-bijli",
+        "keywords": {"surya", "ghar", "solar", "rooftop", "bijli", "electricity", "muft"},
+        "field": "benefits & eligibility",
+        "excerpt": (
+            "Provides up to 300 units of free electricity per month via rooftop solar installation "
+            "with central financial subsidy (₹30,000 for 1 kW, ₹60,000 for 2 kW, ₹78,000 for 3 kW+). "
+            "Eligible for Indian resident households with a valid electricity connection and roof ownership. "
+            "Apply online at pmsuryaghar.gov.in with Aadhaar, electricity bill, and bank passbook."
+        ),
+        "source": "Up-to-date Fallback (pmsuryaghar.gov.in)",
+    },
+    {
+        "scheme_name": "Mukhyamantri Majhi Ladki Bahin Yojana (Maharashtra)",
+        "scheme_slug": "majhi-ladki-bahin",
+        "keywords": {"ladki", "bahin", "majhi", "maharashtra", "women", "1500"},
+        "field": "benefits & eligibility",
+        "excerpt": (
+            "Monthly financial assistance of ₹1,500 via DBT to eligible women aged 21–65 in Maharashtra "
+            "with annual family income up to ₹2.5 Lakh. Documents: Aadhaar Card, Domicile/Birth proof, "
+            "Income Certificate or Ration Card, Bank Passbook, and Hamipatra. Portal: ladakibahin.maharashtra.gov.in."
+        ),
+        "source": "Up-to-date Fallback (ladakibahin.maharashtra.gov.in)",
+    },
+    {
+        "scheme_name": "PM-KISAN Samman Nidhi (2026 e-KYC & Installments)",
+        "scheme_slug": "pm-kisan-2026",
+        "keywords": {"pm-kisan", "kisan", "ekyc", "e-kyc", "6000", "farmer", "installment"},
+        "field": "benefits & e-KYC",
+        "excerpt": (
+            "₹6,000/year in three ₹2,000 installments for landholding farmer families. "
+            "Mandatory for 2025–2026 releases: Aadhaar-seeded bank account, land seeding verification, "
+            "and e-KYC via pmkisan.gov.in OTP, Face Auth app, or nearest CSC."
+        ),
+        "source": "Up-to-date Fallback (pmkisan.gov.in)",
+    },
+    {
+        "scheme_name": "PM Vidyalaxmi Scheme (Higher Education Loans)",
+        "scheme_slug": "pm-vidyalaxmi",
+        "keywords": {"vidyalaxmi", "education", "loan", "student", "qhei", "interest", "subvention"},
+        "field": "benefits & eligibility",
+        "excerpt": (
+            "Collateral-free, guarantor-free education loans for meritorious students admitted to "
+            "top Quality Higher Education Institutions (QHEIs). Provides 3% interest subvention for "
+            "family income up to ₹8 Lakh and 75% credit guarantee up to ₹7.5 Lakh."
+        ),
+        "source": "Up-to-date Fallback (pmvidyalaxmi.co.in)",
+    },
+    {
+        "scheme_name": "Subhadra Yojana (Odisha Women Empowerment)",
+        "scheme_slug": "subhadra-yojana",
+        "keywords": {"subhadra", "odisha", "women", "10000", "50000"},
+        "field": "benefits & eligibility",
+        "excerpt": (
+            "Provides ₹10,000 per year (in two ₹5,000 installments) over 5 years (₹50,000 total) "
+            "to eligible women aged 21–60 in Odisha via Aadhaar-enabled DBT."
+        ),
+        "source": "Up-to-date Fallback (subhadra.odisha.gov.in)",
+    },
+)
+
+
+def _tokenize(text: str) -> list[str]:
+    return [
+        w
+        for w in re.findall(r"[\w₹]+", text.casefold())
+        if len(w) > 2 and w not in STOP_WORDS
+    ]
+
+
+@lru_cache(maxsize=1)
+def _get_idf() -> dict[str, float]:
+    schemes = get_schemes()
+    total_docs = max(len(schemes), 1)
+    df: Counter[str] = Counter()
+    for scheme in schemes:
+        unique_terms = set(_tokenize(_search_text(scheme)))
+        for term in unique_terms:
+            df[term] += 1
+    return {
+        term: math.log((total_docs + 1) / (count + 1)) + 1.0
+        for term, count in df.items()
+    }
+
+
+def _best_excerpt(text: str, query_words: set[str], max_len: int = 700) -> str:
+    if len(text) <= max_len:
+        return text
+    sentences = re.split(r"(?<=[.!?])\s+|\r?\n+", text)
+    best_idx = 0
+    best_score = -1
+    for idx, sentence in enumerate(sentences):
+        s_words = set(_tokenize(sentence))
+        overlap = len(query_words & s_words)
+        if overlap > best_score:
+            best_score = overlap
+            best_idx = idx
+    snippet = " ".join(sentences[best_idx : best_idx + 3]).strip()
+    if not snippet:
+        snippet = text[:max_len].rstrip()
+    if len(snippet) > max_len:
+        snippet = snippet[:max_len].rstrip() + "…"
+    return snippet
+
+
+def _live_web_fallback(query: str) -> dict[str, Any] | None:
+    if os.environ.get("SEVARTH_DISABLE_LIVE_FALLBACK") == "1":
+        return None
+    try:
+        url = (
+            "https://api.duckduckgo.com/?q="
+            + urllib.parse.quote_plus(f"{query} government scheme India")
+            + "&format=json&no_html=1&skip_disambig=1"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": "Sevarth/1.0"})
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        abstract = (payload.get("AbstractText") or "").strip()
+        heading = (payload.get("Heading") or "").strip()
+        abstract_url = (payload.get("AbstractURL") or "").strip()
+        if abstract:
+            return {
+                "scheme_name": heading or "Live Web Summary",
+                "scheme_slug": "live-web-fallback",
+                "field": "up-to-date summary",
+                "excerpt": abstract[:700] + ("…" if len(abstract) > 700 else ""),
+                "source": abstract_url or "Live Web Fallback",
+                "source_type": "up_to_date_fallback",
+            }
+    except Exception:
+        return None
+    return None
+
+
 @app.post("/api/chat")
 def chat(request: ChatRequest) -> dict[str, Any]:
     schemes = get_schemes()
@@ -311,6 +458,7 @@ def chat(request: ChatRequest) -> dict[str, Any]:
                 "field": "documents",
                 "excerpt": scheme["documents"][:700] + ("…" if len(scheme["documents"]) > 700 else ""),
                 "source": "Supplied dataset.csv",
+                "source_type": "dataset",
             }
             answer = (
                 "The supplied dataset lists this document information. "
@@ -331,42 +479,100 @@ def chat(request: ChatRequest) -> dict[str, Any]:
             "citations": [],
         }
 
-    words = {
-        word
-        for word in re.findall(r"[\w₹]+", request.message.casefold())
-        if len(word) > 2
+    query_tokens = _tokenize(request.message)
+    words = set(query_tokens)
+    idf = _get_idf()
+
+    ranked: list[tuple[float, dict[str, Any], str, str]] = []
+    field_weights = {
+        "documents": 1.6,
+        "eligibility": 1.5,
+        "benefits": 1.4,
+        "application": 1.2,
+        "details": 1.0,
     }
-    ranked: list[tuple[int, dict[str, Any], str, str]] = []
+
     for scheme in candidates:
-        for field in ("documents", "eligibility", "benefits", "application", "details"):
+        name_words = set(_tokenize(scheme["name"]))
+        tag_words = set(_tokenize(scheme["tags"]))
+        name_boost = sum(idf.get(w, 1.0) * 3.0 for w in (words & name_words))
+        tag_boost = sum(idf.get(w, 1.0) * 2.0 for w in (words & tag_words))
+
+        for field, weight in field_weights.items():
             text = scheme[field]
             if not text:
                 continue
-            text_words = set(re.findall(r"[\w₹]+", text.casefold()))
-            score = len(words & text_words)
-            if score:
-                ranked.append((score, scheme, field, text))
+            text_words = set(_tokenize(text))
+            matched = words & text_words
+            if not matched and not (name_boost or tag_boost):
+                continue
+            field_score = sum(idf.get(w, 1.0) * weight for w in matched)
+            total_score = field_score + name_boost + tag_boost
+            if total_score > 0:
+                ranked.append((total_score, scheme, field, text))
 
     ranked.sort(key=lambda item: item[0], reverse=True)
-    citations = []
-    for _, scheme, field, text in ranked[:3]:
-        excerpt = text[:700].rstrip()
-        if len(text) > 700:
-            excerpt += "…"
+    citations: list[dict[str, Any]] = []
+    seen_pairs: set[tuple[str, str]] = set()
+    for _, scheme, field, text in ranked:
+        pair = (scheme["slug"], field)
+        if pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
         citations.append(
             {
                 "scheme_name": scheme["name"],
                 "scheme_slug": scheme["slug"],
                 "field": field,
-                "excerpt": excerpt,
+                "excerpt": _best_excerpt(text, words),
                 "source": "Supplied dataset.csv",
+                "source_type": "dataset",
             }
         )
+        if len(citations) >= 3:
+            break
 
-    if not citations:
+    # Up-to-date scheme fallback for global RAG queries (when not scoped to a single scheme_slug)
+    asks_recent = bool(
+        re.search(r"\b(2024|2025|2026|latest|new|recent|update|ekyc|e-kyc)\b", request.message, re.I)
+    )
+    fallback_citations: list[dict[str, Any]] = []
+    if not request.scheme_slug and (not citations or asks_recent or (ranked and ranked[0][0] < 4.0)):
+        raw_words = set(re.findall(r"[\w₹-]+", request.message.casefold()))
+        for entry in UP_TO_DATE_FALLBACK:
+            overlap = len(raw_words & entry["keywords"])
+            if overlap >= 1:
+                fallback_citations.append(
+                    {
+                        "scheme_name": entry["scheme_name"],
+                        "scheme_slug": entry["scheme_slug"],
+                        "field": entry["field"],
+                        "excerpt": entry["excerpt"],
+                        "source": entry["source"],
+                        "source_type": "up_to_date_fallback",
+                    }
+                )
+        if not fallback_citations and not citations:
+            live = _live_web_fallback(request.message)
+            if live:
+                fallback_citations.append(live)
+
+    all_citations = (fallback_citations[:2] + citations)[:3] if asks_recent else (citations + fallback_citations)[:3]
+
+    if not all_citations:
         answer = (
-            "I couldn't find a matching passage in the supplied scheme dataset. "
+            "I couldn't find a matching passage in the supplied scheme dataset or up-to-date fallback. "
             "Try the scheme name or ask about a specific listed detail. I won't guess."
+        )
+    elif fallback_citations and not citations:
+        answer = (
+            "This scheme wasn't found in dataset.csv, so Sahayak used the up-to-date scheme fallback. "
+            "Verify current rules on the official portal; this is not an eligibility decision."
+        )
+    elif fallback_citations:
+        answer = (
+            "Here are matching passages from dataset.csv along with up-to-date scheme fallback context. "
+            "These are source excerpts, not an eligibility decision or a guarantee."
         )
     else:
         answer = (
@@ -374,4 +580,4 @@ def chat(request: ChatRequest) -> dict[str, Any]:
             "These are source excerpts, not an eligibility decision or a guarantee."
         )
 
-    return {"answer": answer, "citations": citations}
+    return {"answer": answer, "citations": all_citations}
