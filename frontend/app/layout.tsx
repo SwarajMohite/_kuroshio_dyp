@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Suspense } from "react";
 import { AuthProvider } from "../lib/auth-context";
 import { AuthModal } from "../components/auth-modal";
@@ -46,6 +47,11 @@ export default function RootLayout({
             <GoogleTranslateWidget />
           </Suspense>
         </AuthProvider>
+        <Script
+          src="https://cloud.livekit.io/embed-popup.js"
+          data-lk-agent="CA_ssXzKaGUsWmM"
+          data-lk-color="#002CF2"
+        />
       </body>
     </html>
   );
