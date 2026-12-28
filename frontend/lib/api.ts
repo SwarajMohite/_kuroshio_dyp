@@ -1,0 +1,38 @@
+import type { ChatCitation, Scheme, SchemeMeta, SchemeResults } from "./types";
+
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000"
+).replace(/\/$/, "");
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.detail ?? `Request failed (${response.status})`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export function fetchMeta() {
+  return request<SchemeMeta>("/api/meta");
+}
+
+export function fetchSchemes(params: URLSearchParams) {
+  const query = params.toString();
+  return request<SchemeResults>(`/api/schemes${query ? `?${query}` : ""}`);
+}
+
+export function fetchScheme(slug: string) {
+  return request<Scheme>(`/api/schemes/${encodeURIComponent(slug)}`);
+}
+
+export function askAssistant(message: string, schemeSlug?: string) {
+  return request<{ answer: string; citations: ChatCitation[] }>("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ message, scheme_slug: schemeSlug }),
+  });
+}
