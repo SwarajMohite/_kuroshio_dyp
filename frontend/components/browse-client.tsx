@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { fetchMeta, fetchSchemes } from "../lib/api";
-import { getSavedSchemes } from "../lib/storage";
+import { EMPTY_SAVED_SCHEMES } from "../lib/storage";
+import { useStoredValue } from "../lib/use-stored-value";
 import type { Scheme, SchemeMeta, SchemeResults } from "../lib/types";
 import { SaveSchemeButton } from "./save-scheme-button";
 
@@ -30,22 +32,20 @@ function SchemeCard({ scheme }: { scheme: Scheme }) {
 }
 
 export function BrowseClient() {
+  const searchParams = useSearchParams();
   const [meta, setMeta] = useState<SchemeMeta | null>(null);
   const [results, setResults] = useState<SchemeResults>(EMPTY_RESULTS);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [level, setLevel] = useState("");
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
-  const [savedCount, setSavedCount] = useState(0);
+  const savedSchemes = useStoredValue("sevarth:v1:saved-schemes", EMPTY_SAVED_SCHEMES);
   const [activeBrowse, setActiveBrowse] = useState<"categories" | "central" | "state">("categories");
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setQuery(params.get("q") ?? "");
-    setSavedCount(getSavedSchemes().length);
     fetchMeta().then(setMeta).catch((reason: Error) => setError(reason.message));
   }, []);
 
@@ -154,7 +154,7 @@ export function BrowseClient() {
         <div className="page-width">
           <div className="section-heading explorer-heading">
             <div><span className="eyebrow">SEARCH, THEN CHECK THE SOURCE</span><h2>What are you looking for?</h2><p>Search scheme names and descriptions. Filters reflect the fields present in this dataset.</p></div>
-            <Link href="/profile" className="saved-shortcut">☆ <span>Saved schemes</span> <b>{savedCount}</b></Link>
+            <Link href="/profile" className="saved-shortcut">☆ <span>Saved schemes</span> <b>{savedSchemes.length}</b></Link>
           </div>
           <div className="filter-panel">
             <label className="filter-search"><span aria-hidden="true">⌕</span><span className="sr-only">Search keyword</span><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Try a benefit, need, or scheme name" /></label>

@@ -1,7 +1,30 @@
-const SAVED_KEY = "sevarth:v1:saved-schemes";
-const CHECKLIST_KEY = "sevarth:v1:checklists";
-const PROFILE_KEY = "sevarth:v1:profile";
-const DOCUMENTS_KEY = "sevarth:v1:documents";
+export const SAVED_KEY = "sevarth:v1:saved-schemes";
+export const CHECKLIST_KEY = "sevarth:v1:checklists";
+export const PROFILE_KEY = "sevarth:v1:profile";
+export const DOCUMENTS_KEY = "sevarth:v1:documents";
+export const CLOUD_STATUS_KEY = "sevarth:v1:cloud-status";
+export const EMPTY_SAVED_SCHEMES: string[] = [];
+export const EMPTY_DOCUMENTS: CitizenDocument[] = [];
+export const EMPTY_CHECKLISTS: SavedChecklist[] = [];
+export const EMPTY_PROFILE: CitizenProfile = {
+  name: "",
+  state: "",
+  occupation: "",
+  annualIncome: "",
+};
+
+export function subscribeLocalStorage(listener: () => void) {
+  window.addEventListener("storage", listener);
+  window.addEventListener("sevarth-storage", listener);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener("sevarth-storage", listener);
+  };
+}
+
+export function getStoredSnapshot(key: string, fallback: unknown) {
+  return window.localStorage.getItem(key) ?? JSON.stringify(fallback);
+}
 
 function readValue<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -17,6 +40,7 @@ function readValue<T>(key: string, fallback: T): T {
 
 function writeValue<T>(key: string, value: T) {
   window.localStorage.setItem(key, JSON.stringify(value));
+  window.dispatchEvent(new Event("sevarth-storage"));
 }
 
 export type SavedChecklist = {

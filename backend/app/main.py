@@ -218,12 +218,14 @@ def chat(request: ChatRequest) -> dict[str, Any]:
         if scheme["documents"]:
             answer = (
                 "The supplied dataset lists the following document information. "
-                "Review it against the current official scheme source before applying."
+                "Review it against the current official scheme source before applying. "
+                "This is not an eligibility decision or a guarantee."
             )
         else:
             answer = (
                 "The supplied dataset does not list documents for this scheme. "
-                "Check the official scheme source; I won't infer a checklist."
+                "Check the official scheme source; I won't infer a checklist. "
+                "This is not an eligibility decision or a guarantee."
             )
     else:
         answer = (

@@ -1,20 +1,6 @@
-"use client";
-
 import Link from "next/link";
-import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 
 export function SiteHeader() {
-  const [query, setQuery] = useState("");
-  const router = useRouter();
-
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("q", query.trim());
-    router.push(`/${params.size ? `?${params.toString()}` : ""}`);
-  }
-
   return (
     <header className="site-header">
       <div className="header-main page-width">
@@ -25,15 +11,10 @@ export function SiteHeader() {
             <small>Citizen welfare, made clearer</small>
           </span>
         </Link>
-        <form className="header-search" onSubmit={submitSearch} role="search">
+        <form className="header-search" action="/" method="get" role="search">
           <span aria-hidden="true">⌕</span>
           <label className="sr-only" htmlFor="header-query">Search schemes</label>
-          <input
-            id="header-query"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search schemes, benefits, or keywords"
-          />
+          <input id="header-query" name="q" placeholder="Search schemes, benefits, or keywords" />
           <button type="submit">Search</button>
         </form>
         <nav className="main-nav" aria-label="Main navigation">
@@ -45,7 +26,7 @@ export function SiteHeader() {
       <div className="mobile-nav page-width">
         <Link href="/">Browse schemes</Link>
         <Link href="/#assistant">Ask Sahayak</Link>
-        <Link href="/profile">Profile & saved</Link>
+        <Link href="/profile">Profile &amp; saved</Link>
       </div>
     </header>
   );

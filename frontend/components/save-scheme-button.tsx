@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getSavedSchemes, setSavedSchemes } from "../lib/storage";
+import {
+  EMPTY_SAVED_SCHEMES,
+  getSavedSchemes,
+  setSavedSchemes,
+} from "../lib/storage";
+import { useStoredValue } from "../lib/use-stored-value";
+import { syncWorkspaceValue } from "../lib/supabase-workspace";
 
 export function SaveSchemeButton({
   slug,
@@ -10,19 +15,16 @@ export function SaveSchemeButton({
   slug: string;
   className?: string;
 }) {
-  const [saved, setSaved] = useState(false);
+  const savedSchemes = useStoredValue("sevarth:v1:saved-schemes", EMPTY_SAVED_SCHEMES);
+  const saved = savedSchemes.includes(slug);
 
-  useEffect(() => {
-    setSaved(getSavedSchemes().includes(slug));
-  }, [slug]);
-
-  function toggleSaved() {
+  async function toggleSaved() {
     const current = getSavedSchemes();
     const next = current.includes(slug)
       ? current.filter((item) => item !== slug)
       : [...current, slug];
     setSavedSchemes(next);
-    setSaved(!saved);
+    await syncWorkspaceValue("savedSchemes", next);
   }
 
   return (
@@ -30,7 +32,9 @@ export function SaveSchemeButton({
       type="button"
       className={`button button-save ${saved ? "is-saved" : ""} ${className}`}
       aria-pressed={saved}
-      onClick={toggleSaved}
+      onClick={() => {
+        void toggleSaved();
+      }}
     >
       <span aria-hidden="true">{saved ? "★" : "☆"}</span>
       {saved ? "Saved" : "Save scheme"}

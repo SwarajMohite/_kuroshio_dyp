@@ -4,71 +4,79 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { fetchScheme } from "../lib/api";
 import {
-  getChecklists,
-  getDocuments,
-  getProfile,
-  getSavedSchemes,
+  CHECKLIST_KEY,
+  DOCUMENTS_KEY,
+  CLOUD_STATUS_KEY,
+  EMPTY_CHECKLISTS,
+  EMPTY_DOCUMENTS,
+  EMPTY_PROFILE,
+  EMPTY_SAVED_SCHEMES,
+  PROFILE_KEY,
+  SAVED_KEY,
   setDocuments,
   setChecklists,
   setProfile,
   type CitizenDocument,
-  type CitizenProfile,
-  type SavedChecklist,
 } from "../lib/storage";
 import type { Scheme } from "../lib/types";
+import { useStoredValue } from "../lib/use-stored-value";
+import { restoreWorkspace, syncWorkspaceValue } from "../lib/supabase-workspace";
 
 export function ProfileClient() {
-  const [profile, setProfileState] = useState<CitizenProfile>({ name: "", state: "", occupation: "", annualIncome: "" });
-  const [documents, setDocumentsState] = useState<CitizenDocument[]>([]);
-  const [checklists, setChecklistsState] = useState<SavedChecklist[]>([]);
-  const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
+  const profile = useStoredValue(PROFILE_KEY, EMPTY_PROFILE);
+  const documents = useStoredValue(DOCUMENTS_KEY, EMPTY_DOCUMENTS);
+  const checklists = useStoredValue(CHECKLIST_KEY, EMPTY_CHECKLISTS);
+  const savedSlugs = useStoredValue(SAVED_KEY, EMPTY_SAVED_SCHEMES);
+  const cloudStatus = useStoredValue(CLOUD_STATUS_KEY, "Supabase status not checked yet.");
   const [savedSchemes, setSavedSchemes] = useState<Scheme[]>([]);
   const [documentName, setDocumentName] = useState("");
   const [documentStatus, setDocumentStatus] = useState<CitizenDocument["status"]>("Have it");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    const saved = getSavedSchemes();
-    setProfileState(getProfile());
-    setDocumentsState(getDocuments());
-    setChecklistsState(getChecklists());
-    setSavedSlugs(saved);
-    Promise.all(saved.map((slug) => fetchScheme(slug)))
-      .then(setSavedSchemes)
-      .catch((error: Error) => setNotice(`Some saved scheme details could not be loaded: ${error.message}`));
+    void restoreWorkspace();
   }, []);
 
-  function saveProfile(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    Promise.all(savedSlugs.map((slug) => fetchScheme(slug)))
+      .then(setSavedSchemes)
+      .catch((error: Error) => setNotice(`Some saved scheme details could not be loaded: ${error.message}`));
+  }, [savedSlugs]);
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setProfile(profile);
-    setNotice("Profile details saved in this browser.");
+    const result = await syncWorkspaceValue("profile", profile);
+    setNotice(result.message);
   }
 
-  function addDocument(event: FormEvent<HTMLFormElement>) {
+  async function addDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = documentName.trim();
     if (!name) return;
     const next = [{ id: crypto.randomUUID(), name, status: documentStatus }, ...documents];
-    setDocumentsState(next);
     setDocuments(next);
     setDocumentName("");
-    setNotice("Document record added. No file was uploaded.");
+    const result = await syncWorkspaceValue("documents", next);
+    setNotice(result.message);
   }
 
-  function removeDocument(id: string) {
+  async function removeDocument(id: string) {
     const next = documents.filter((document) => document.id !== id);
-    setDocumentsState(next);
     setDocuments(next);
+    const result = await syncWorkspaceValue("documents", next);
+    setNotice(result.message);
   }
 
-  function updateChecklist(slug: string, index: number) {
+  async function updateChecklist(slug: string, index: number) {
     const next = checklists.map((checklist) => checklist.schemeSlug !== slug ? checklist : {
       ...checklist,
       updatedAt: new Date().toISOString(),
       items: checklist.items.map((item, at) => at === index ? { ...item, checked: !item.checked } : item),
     });
-    setChecklistsState(next);
     setChecklists(next);
+    const result = await syncWorkspaceValue("checklists", next);
+    setNotice(result.message);
   }
 
   return (
@@ -79,14 +87,15 @@ export function ProfileClient() {
       </section>
       <div className="privacy-notice"><strong>Demo privacy note</strong><p>This prototype stores profile details, document names, and saved items in this browser only. It does not upload documents. Do not enter Aadhaar, bank details, or real sensitive information.</p></div>
       {notice && <p className="inline-status" role="status">{notice}</p>}
+      <p className="cloud-status" role="status">{cloudStatus}</p>
       <div className="profile-grid">
         <section className="panel profile-card">
           <div className="panel-heading"><div><span className="eyebrow">BASIC DETAILS</span><h2>Your profile</h2></div></div>
           <form className="profile-form" onSubmit={saveProfile}>
-            <label>Preferred name<input value={profile.name} onChange={(event) => setProfileState({ ...profile, name: event.target.value })} maxLength={80} /></label>
-            <label>State / Union Territory<input value={profile.state} onChange={(event) => setProfileState({ ...profile, state: event.target.value })} maxLength={80} placeholder="Optional" /></label>
-            <label>Occupation or life stage<input value={profile.occupation} onChange={(event) => setProfileState({ ...profile, occupation: event.target.value })} maxLength={80} placeholder="For example: student, farmer" /></label>
-            <label>Annual income (optional)<input value={profile.annualIncome} onChange={(event) => setProfileState({ ...profile, annualIncome: event.target.value })} maxLength={40} placeholder="Leave blank if unsure" /></label>
+            <label>Preferred name<input value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} maxLength={80} /></label>
+            <label>State / Union Territory<input value={profile.state} onChange={(event) => setProfile({ ...profile, state: event.target.value })} maxLength={80} placeholder="Optional" /></label>
+            <label>Occupation or life stage<input value={profile.occupation} onChange={(event) => setProfile({ ...profile, occupation: event.target.value })} maxLength={80} placeholder="For example: student, farmer" /></label>
+            <label>Annual income (optional)<input value={profile.annualIncome} onChange={(event) => setProfile({ ...profile, annualIncome: event.target.value })} maxLength={40} placeholder="Leave blank if unsure" /></label>
             <button className="button button-primary" type="submit">Save profile</button>
           </form>
         </section>

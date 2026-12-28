@@ -12,7 +12,7 @@ import {
   type SavedChecklist,
 } from "../lib/storage";
 import type { ChatCitation, Scheme } from "../lib/types";
-import { SaveSchemeButton } from "./save-scheme-button";
+import { syncWorkspaceValue } from "../lib/supabase-workspace";
 
 type Message = { role: "assistant" | "citizen"; text: string; citations?: ChatCitation[] };
 
@@ -43,14 +43,15 @@ export function SchemeDetailClient() {
     return () => { active = false; };
   }, [slug]);
 
-  function toggleSaved() {
+  async function toggleSaved() {
     const current = getSavedSchemes();
     const next = current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug];
     setSavedSchemes(next);
     setSaved(!saved);
+    await syncWorkspaceValue("savedSchemes", next);
   }
 
-  function saveChecklist() {
+  async function saveChecklist() {
     if (!scheme || !scheme.documents_items.length) return;
     const item: SavedChecklist = {
       schemeSlug: scheme.slug,
@@ -59,7 +60,9 @@ export function SchemeDetailClient() {
       updatedAt: new Date().toISOString(),
     };
     const current = getChecklists().filter((entry) => entry.schemeSlug !== scheme.slug);
-    setChecklists([item, ...current]);
+    const next = [item, ...current];
+    setChecklists(next);
+    await syncWorkspaceValue("checklists", next);
   }
 
   async function sendQuestion(event: FormEvent<HTMLFormElement>) {
@@ -99,7 +102,7 @@ export function SchemeDetailClient() {
                 <h1>{scheme.name}</h1>
                 <p className="scheme-level">{scheme.level} · Listed in the supplied dataset</p>
               </div>
-              <button className={`button button-save ${saved ? "is-saved" : ""}`} onClick={toggleSaved} aria-pressed={saved}>
+              <button className={`button button-save ${saved ? "is-saved" : ""}`} onClick={() => void toggleSaved()} aria-pressed={saved}>
                 <span aria-hidden="true">{saved ? "★" : "☆"}</span>{saved ? "Saved" : "Save scheme"}
               </button>
             </div>
@@ -132,7 +135,7 @@ export function SchemeDetailClient() {
                   ))}
                 </div>
                 <div className="checklist-actions">
-                  <button className="button button-primary" onClick={saveChecklist}>Save checklist to profile</button>
+                  <button className="button button-primary" onClick={() => void saveChecklist()}>Save checklist to profile</button>
                   <button className="button button-outline" onClick={() => window.print()}>Print checklist</button>
                 </div>
               </>
