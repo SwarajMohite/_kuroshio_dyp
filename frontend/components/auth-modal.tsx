@@ -46,13 +46,13 @@ export function AuthModal() {
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-md bg-light-surface border border-gov-grey rounded shadow-xl overflow-hidden">
-        <div className="bg-navy text-on-navy px-6 py-4 flex items-center justify-between">
+      <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-light-surface border border-gov-grey rounded shadow-xl">
+        <div className="bg-navy text-on-navy px-4 py-4 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-gov-teal" aria-hidden="true">
               verified_user
             </span>
-            <h2 id="auth-modal-title" className="font-headline text-lg font-semibold">
+            <h2 id="auth-modal-title" className="font-headline text-base sm:text-lg font-semibold">
               {mode === "signin" ? "Sign In to Sevarth" : "Create Citizen Account"}
             </h2>
           </div>
@@ -66,7 +66,7 @@ export function AuthModal() {
           </button>
         </div>
 
-        <div className="p-6 flex flex-col gap-4">
+        <div className="p-4 sm:p-6 flex flex-col gap-4">
           <div className="p-3 rounded bg-gov-light border border-gov-grey text-sm text-gov-text">
             {authModalReason ||
               "Guest Mode lets you browse schemes, use Sahayak AI, and save checklists locally. Sign in to save personal details & your Document Vault in Supabase."}

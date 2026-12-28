@@ -53,7 +53,7 @@ function SchemeCard({
   matchReasons?: string[];
 }) {
   return (
-    <article className="h-full bg-light-surface border border-gov-grey rounded p-6 flex flex-col justify-between gap-4 hover:border-gov-primary transition-colors">
+    <article className="h-full min-w-0 bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col justify-between gap-4 hover:border-gov-primary transition-colors">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <span className="px-2.5 py-1 rounded bg-gov-light border border-gov-grey text-navy text-xs font-medium truncate max-w-[70%]">
@@ -63,7 +63,7 @@ function SchemeCard({
         </div>
 
         <div>
-          <h3 className="font-headline text-lg font-semibold text-navy leading-snug">
+          <h3 className="font-headline text-lg font-semibold text-navy leading-snug break-words">
             <Link
               href={`/schemes/${encodeURIComponent(scheme.slug)}`}
               className="hover:text-gov-primary hover:underline"
@@ -89,20 +89,20 @@ function SchemeCard({
           </div>
         )}
 
-        <p className="text-sm text-gov-text line-clamp-3">
+        <p className="text-sm text-gov-text line-clamp-3 break-words">
           {scheme.details || "Open details to view full eligibility and benefits."}
         </p>
       </div>
 
-      <footer className="pt-4 border-t border-gov-grey flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-light-secondary line-clamp-2 max-w-[55%]">
+      <footer className="pt-4 border-t border-gov-grey flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <span className="text-xs font-semibold text-light-secondary line-clamp-2 max-w-full break-words sm:max-w-[55%]">
           {scheme.benefits
             ? scheme.benefits.slice(0, 90)
             : "Benefit details in record"}
         </span>
         <Link
           href={`/schemes/${encodeURIComponent(scheme.slug)}`}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold shrink-0 transition-colors"
+          className="inline-flex w-full items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold transition-colors sm:w-auto sm:shrink-0"
         >
           <span>View Details</span>
           <span className="material-symbols-outlined text-base" aria-hidden="true">
@@ -245,7 +245,7 @@ export function BrowseClient() {
             <span className="px-3 py-1 rounded bg-light-surface border border-gov-grey text-navy text-xs font-medium">
               #GOVERNMENTSCHEMES • #SCHEMESFORYOU
             </span>
-            <h1 className="font-display text-3xl md:text-4xl font-semibold text-navy text-balance">
+            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-semibold text-navy text-balance">
               {language === "hi"
                 ? "एक मंच, सभी सरकारी योजनाएं और सहायता"
                 : "One Platform, Endless Government Benefits"}
@@ -279,7 +279,7 @@ export function BrowseClient() {
 
           {/* 3 Stat Cards (White + #C5C8CF border) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto w-full">
-            <div className="bg-light-surface border border-gov-grey rounded p-6 text-center flex flex-col gap-1">
+            <div className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 text-center flex flex-col gap-1">
               <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
                 {meta ? meta.total.toLocaleString("en-IN") : "3,400"}
               </span>
@@ -287,7 +287,7 @@ export function BrowseClient() {
                 Total Welfare Schemes
               </span>
             </div>
-            <div className="bg-light-surface border border-gov-grey rounded p-6 text-center flex flex-col gap-1">
+            <div className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 text-center flex flex-col gap-1">
               <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
                 {meta?.levels?.Central
                   ? meta.levels.Central.toLocaleString("en-IN")
@@ -297,7 +297,7 @@ export function BrowseClient() {
                 Central Schemes
               </span>
             </div>
-            <div className="bg-light-surface border border-gov-grey rounded p-6 text-center flex flex-col gap-1">
+            <div className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 text-center flex flex-col gap-1">
               <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
                 {meta?.levels?.State
                   ? meta.levels.State.toLocaleString("en-IN")
@@ -463,7 +463,7 @@ export function BrowseClient() {
         className="bg-gov-light border-y border-gov-grey py-10"
       >
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-          <div className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-5">
+          <div className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h2
@@ -789,16 +789,16 @@ export function BrowseClient() {
               </div>
 
               {results.total > results.page_size && (
-                <div className="flex items-center justify-center gap-4 pt-4">
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
                   <button
                     type="button"
                     disabled={page <= 1 || busy}
                     onClick={() => setPage((p) => p - 1)}
-                    className="px-4 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light disabled:opacity-50 text-sm font-semibold cursor-pointer"
+                    className="px-2 sm:px-4 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light disabled:opacity-50 text-xs sm:text-sm font-semibold cursor-pointer"
                   >
                     ← Previous
                   </button>
-                  <span className="text-sm font-medium text-navy">
+                  <span className="text-xs sm:text-sm font-medium text-center text-navy">
                     Page {page} of {Math.ceil(results.total / results.page_size)}
                   </span>
                   <button
@@ -808,7 +808,7 @@ export function BrowseClient() {
                       busy
                     }
                     onClick={() => setPage((p) => p + 1)}
-                    className="px-4 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light disabled:opacity-50 text-sm font-semibold cursor-pointer"
+                    className="px-2 sm:px-4 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light disabled:opacity-50 text-xs sm:text-sm font-semibold cursor-pointer"
                   >
                     Next →
                   </button>

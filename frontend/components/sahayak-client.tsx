@@ -141,15 +141,15 @@ export function SahayakClient() {
   }
 
   return (
-    <main className="flex-1 bg-gov-light py-8">
+    <main className="flex-1 bg-gov-light py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-        <div className="bg-gov-sky text-on-gov-sky border border-gov-grey rounded p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-gov-sky text-on-gov-sky border border-gov-grey rounded p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-2xl text-navy" aria-hidden="true">
                 auto_awesome
               </span>
-              <h1 className="font-display text-2xl md:text-3xl font-semibold text-navy">
+              <h1 className="font-display text-xl sm:text-2xl md:text-3xl font-semibold text-navy">
                 Sahayak AI Assistant
               </h1>
             </div>
@@ -193,7 +193,7 @@ export function SahayakClient() {
             </div>
 
             <div
-              className="p-5 flex flex-col gap-4 h-[58vh] min-h-[380px] max-h-[600px] overflow-y-auto overscroll-contain scroll-smooth"
+              className="p-3 sm:p-5 flex flex-col gap-4 h-[52svh] min-h-[280px] max-h-[600px] overflow-y-auto overscroll-contain scroll-smooth sm:h-[58vh] sm:min-h-[380px]"
               aria-live="polite"
             >
               {messages.length === 0 && (
@@ -215,7 +215,7 @@ export function SahayakClient() {
                   }
                 >
                   {msg.role === "citizen" ? (
-                    <div className="max-w-[85%] bg-gov-primary text-on-gov-primary rounded px-4 py-2.5 text-sm">
+                    <div className="max-w-[85%] break-words bg-gov-primary text-on-gov-primary rounded px-4 py-2.5 text-sm">
                       {msg.text}
                     </div>
                   ) : (
@@ -344,13 +344,13 @@ export function SahayakClient() {
                   </button>
                 ))}
               </div>
-              <form onSubmit={handleSubmit} className="flex gap-2">
+              <form onSubmit={handleSubmit} className="flex flex-wrap gap-2 sm:flex-nowrap">
                 <input
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask anything about government schemes..."
-                  className="flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                  className="min-w-0 flex-1 basis-[150px] h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                 />
                 <button
                   type="button"
@@ -377,7 +377,7 @@ export function SahayakClient() {
                 <button
                   type="submit"
                   disabled={sending || !question.trim()}
-                  className="px-5 h-11 rounded bg-gov-primary text-on-gov-primary hover:bg-navy disabled:opacity-50 text-sm font-semibold cursor-pointer"
+                  className="shrink-0 px-4 sm:px-5 h-11 rounded bg-gov-primary text-on-gov-primary hover:bg-navy disabled:opacity-50 text-sm font-semibold cursor-pointer"
                 >
                   Ask
                 </button>
@@ -481,7 +481,7 @@ export function SahayakClient() {
                       <div className="flex items-start justify-between gap-2">
                         <Link
                           href={`/schemes/${encodeURIComponent(m.scheme.slug)}`}
-                          className="text-sm font-semibold text-navy hover:text-gov-primary hover:underline"
+                          className="min-w-0 flex-1 break-words text-sm font-semibold text-navy hover:text-gov-primary hover:underline"
                         >
                           {m.scheme.name}
                         </Link>

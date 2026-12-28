@@ -61,6 +61,16 @@ body {
   font-family: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
   background-color: #FFFFFF;
   color: #263640;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .material-symbols-outlined {

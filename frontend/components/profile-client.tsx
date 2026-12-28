@@ -271,7 +271,7 @@ export function ProfileClient() {
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl md:text-4xl font-semibold text-navy">
+            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-semibold text-navy">
               Citizen Profile &amp; Document Vault
             </h1>
             <p className="text-sm text-gov-text mt-1 max-w-[720px]">
@@ -296,7 +296,7 @@ export function ProfileClient() {
 
         {/* Guest Mode Banner */}
         {isGuest && (
-          <div className="bg-gov-sky/40 border border-gov-primary rounded p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div           className="bg-gov-sky/40 border border-gov-primary rounded p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <span className="material-symbols-outlined text-2xl text-navy mt-0.5" aria-hidden="true">
                 lock_open
@@ -328,7 +328,7 @@ export function ProfileClient() {
           {/* Left: Personal Details (5 cols) */}
           <section
             aria-labelledby="profile-details-heading"
-            className="lg:col-span-5 bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
+            className="lg:col-span-5 bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4"
           >
             <div className="flex items-center gap-3">
               <span className="w-12 h-12 rounded bg-gov-light border border-gov-grey text-navy flex items-center justify-center font-headline text-lg font-semibold">
@@ -483,7 +483,7 @@ export function ProfileClient() {
             {/* My Documents Vault */}
             <section
               aria-labelledby="vault-heading"
-              className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
+              className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -543,7 +543,7 @@ export function ProfileClient() {
                 </div>
               ) : (
                 <>
-                  <label className="p-4 rounded border-2 border-dashed border-gov-primary bg-gov-sky/15 hover:bg-gov-sky/25 flex items-center justify-between gap-4 cursor-pointer transition-colors">
+                  <label                   className="p-3 sm:p-4 rounded border-2 border-dashed border-gov-primary bg-gov-sky/15 hover:bg-gov-sky/25 flex items-center justify-between gap-3 sm:gap-4 cursor-pointer transition-colors">
                     <div className="flex items-center gap-3">
                       <span className="w-10 h-10 rounded bg-gov-primary text-on-gov-primary flex items-center justify-center shrink-0">
                         <span className="material-symbols-outlined text-xl" aria-hidden="true">
@@ -613,24 +613,24 @@ export function ProfileClient() {
                       {documents.map((doc) => (
                         <div
                           key={doc.id}
-                          className="p-3.5 rounded border border-gov-grey bg-light-surface flex items-center justify-between gap-3"
+                          className="p-3.5 rounded border border-gov-grey bg-light-surface flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
                             <span className="material-symbols-outlined text-xl text-gov-blue" aria-hidden="true">
                               description
                             </span>
                             <div>
-                              <span className="font-medium text-sm text-navy block">
+                              <span className="block min-w-0 break-words font-medium text-sm text-navy">
                                 {doc.name}
                               </span>
                               {doc.summary && (
-                                <span className="text-xs text-gov-text">
+                                <span className="break-words text-xs text-gov-text">
                                   {doc.summary}
                                 </span>
                               )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:shrink-0">
                             <button
                               type="button"
                               onClick={() => void toggleDocumentStatus(doc.id)}
@@ -665,9 +665,9 @@ export function ProfileClient() {
             <section
               id="saved"
               aria-labelledby="saved-heading"
-              className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-5"
+              className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-5"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <h2
                   id="saved-heading"
                   className="font-headline text-xl font-semibold text-navy"
@@ -694,7 +694,7 @@ export function ProfileClient() {
                       className="p-4 rounded border border-gov-grey bg-light-surface flex flex-col justify-between gap-3"
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="px-2 py-0.5 rounded bg-success-container text-on-success-container text-xs font-medium">
                             {s.category}
                           </span>
@@ -737,10 +737,10 @@ export function ProfileClient() {
                         key={cl.schemeSlug}
                         className="p-4 rounded border border-gov-grey bg-gov-light flex flex-col gap-2.5"
                       >
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <Link
                             href={`/schemes/${encodeURIComponent(cl.schemeSlug)}#checklist`}
-                            className="font-semibold text-sm text-navy hover:text-gov-primary hover:underline"
+                            className="min-w-0 flex-1 break-words font-semibold text-sm text-navy hover:text-gov-primary hover:underline"
                           >
                             {cl.schemeName}
                           </Link>

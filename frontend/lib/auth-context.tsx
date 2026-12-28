@@ -239,7 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 max-w-md bg-navy text-on-navy px-5 py-3.5 rounded shadow-lg font-body text-sm border border-gov-sky"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 sm:max-w-md bg-navy text-on-navy px-4 py-3 sm:px-5 sm:py-3.5 rounded shadow-lg font-body text-sm border border-gov-sky"
         >
           {toastMessage}
         </div>

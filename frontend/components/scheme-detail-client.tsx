@@ -241,7 +241,7 @@ export function SchemeDetailClient() {
     <main className="flex-1 bg-gov-light">
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
         {/* Breadcrumb */}
-        <div className="flex items-center justify-between gap-4 no-print">
+        <div className="flex flex-col items-start gap-2 no-print sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-gov-primary hover:underline"
@@ -264,7 +264,7 @@ export function SchemeDetailClient() {
           {/* Left: Scheme Details & Checklist (7 cols) */}
           <div className="lg:col-span-7 flex flex-col gap-6">
             {/* Scheme Header Card */}
-            <section className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4">
+            <section className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex flex-col gap-1 flex-1 min-w-[220px]">
                   <span className="self-start px-2.5 py-1 rounded bg-gov-light border border-gov-grey text-navy text-xs font-medium">
@@ -333,7 +333,7 @@ export function SchemeDetailClient() {
             </section>
 
             {/* Scheme Details */}
-            <section className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-3">
+            <section className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-3">
               <h2 className="font-headline text-xl font-semibold text-navy">
                 Overview &amp; Benefits
               </h2>
@@ -360,7 +360,7 @@ export function SchemeDetailClient() {
             </section>
 
             {/* Eligibility & Key Rules */}
-            <section className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-3">
+            <section className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-3">
               <h2 className="font-headline text-xl font-semibold text-navy">
                 Eligibility Criteria
               </h2>
@@ -378,7 +378,7 @@ export function SchemeDetailClient() {
             {/* Interactive Document Checklist */}
             <section
               id="checklist"
-              className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
+              className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -390,7 +390,7 @@ export function SchemeDetailClient() {
                   </p>
                 </div>
                 {scheme.documents_items.length > 0 && (
-                  <div className="flex items-center gap-2 no-print">
+                  <div className="flex flex-wrap items-center gap-2 no-print">
                     <button
                       type="button"
                       onClick={() => void saveChecklist()}
@@ -420,13 +420,13 @@ export function SchemeDetailClient() {
                     return (
                       <label
                         key={`${item}-${index}`}
-                        className={`p-3.5 rounded border flex items-center justify-between gap-3 cursor-pointer ${
+                        className={`p-3 rounded border flex items-center justify-between gap-2 cursor-pointer sm:gap-3 sm:p-3.5 ${
                           isChecked
                             ? "border-light-secondary bg-light-secondary-container/40"
                             : "border-gov-grey bg-light-surface"
                         }`}
                       >
-                        <span className="flex items-center gap-3">
+                        <span className="flex min-w-0 flex-1 items-center gap-3">
                           <input
                             type="checkbox"
                             checked={isChecked}
@@ -456,7 +456,7 @@ export function SchemeDetailClient() {
                             }}
                             className="w-5 h-5 rounded border-input-border text-gov-primary focus:ring-gov-primary"
                           />
-                          <span className="text-sm font-medium text-navy">
+                          <span className="min-w-0 break-words text-sm font-medium text-navy">
                             {item}
                           </span>
                         </span>
@@ -483,7 +483,7 @@ export function SchemeDetailClient() {
             </section>
 
             {/* Step-by-step Application Guide */}
-            <section className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4">
+            <section className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="font-headline text-xl font-semibold text-navy">
                   How to Apply (Step-by-Step)
@@ -664,7 +664,7 @@ export function SchemeDetailClient() {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask or tap mic to speak..."
-                  className="flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                  className="min-w-0 flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
                 />
                 <button
                   type="button"

@@ -60,8 +60,8 @@ export function SiteHeader() {
 
       {/* Header (White, Logo & Title #0B2E42) */}
       <header className="bg-light-surface border-b border-gov-grey sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-6">
             <Link
               href="/"
               className="flex items-center gap-3 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-primary rounded"
@@ -140,7 +140,7 @@ export function SiteHeader() {
                 <button
                   type="button"
                   onClick={() => openAuthModal()}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-gov-primary text-gov-primary bg-light-surface hover:bg-gov-light text-sm font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded border border-gov-primary text-gov-primary bg-light-surface hover:bg-gov-light text-sm font-semibold cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-lg text-gov-blue" aria-hidden="true">
                     login
@@ -174,11 +174,11 @@ export function SiteHeader() {
 
         {/* Primary Navigation Bar (#026A91, active underlined #71C9CD) */}
         <nav aria-label="Primary" className="bg-gov-primary text-on-gov-primary">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 gap-1 sm:flex sm:items-center sm:gap-2">
             <Link
               href="/"
               aria-current={isBrowse ? "page" : undefined}
-              className={`px-4 py-3 border-b-4 whitespace-nowrap text-sm transition-colors ${
+              className={`flex min-h-11 items-center justify-center px-2 py-2 text-center text-xs sm:px-4 sm:py-3 sm:text-sm border-b-4 whitespace-normal sm:whitespace-nowrap transition-colors ${
                 isBrowse
                   ? "border-gov-teal font-semibold text-on-gov-primary"
                   : "border-transparent hover:bg-navy font-medium text-on-gov-primary"
@@ -189,7 +189,7 @@ export function SiteHeader() {
             <Link
               href="/sahayak"
               aria-current={isSahayak ? "page" : undefined}
-              className={`px-4 py-3 border-b-4 whitespace-nowrap text-sm transition-colors ${
+              className={`flex min-h-11 items-center justify-center px-2 py-2 text-center text-xs sm:px-4 sm:py-3 sm:text-sm border-b-4 whitespace-normal sm:whitespace-nowrap transition-colors ${
                 isSahayak
                   ? "border-gov-teal font-semibold text-on-gov-primary"
                   : "border-transparent hover:bg-navy font-medium text-on-gov-primary"
@@ -199,14 +199,14 @@ export function SiteHeader() {
             </Link>
             <Link
               href="/profile#saved"
-              className="px-4 py-3 border-b-4 border-transparent hover:bg-navy font-medium text-on-gov-primary text-sm whitespace-nowrap transition-colors"
+              className="flex min-h-11 items-center justify-center px-2 py-2 text-center text-xs sm:px-4 sm:py-3 sm:text-sm border-b-4 border-transparent hover:bg-navy font-medium text-on-gov-primary whitespace-normal sm:whitespace-nowrap transition-colors"
             >
               Saved Schemes
             </Link>
             <Link
               href="/profile"
               aria-current={isProfile ? "page" : undefined}
-              className={`px-4 py-3 border-b-4 whitespace-nowrap text-sm transition-colors ${
+              className={`flex min-h-11 items-center justify-center px-2 py-2 text-center text-xs sm:px-4 sm:py-3 sm:text-sm border-b-4 whitespace-normal sm:whitespace-nowrap transition-colors ${
                 isProfile
                   ? "border-gov-teal font-semibold text-on-gov-primary"
                   : "border-transparent hover:bg-navy font-medium text-on-gov-primary"
