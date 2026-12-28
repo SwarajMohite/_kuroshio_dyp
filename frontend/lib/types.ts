@@ -11,6 +11,13 @@ export type Scheme = {
   application: string;
   documents: string;
   documents_items: string[];
+  official_url?: string;
+};
+
+export type SchemeGuide = {
+  official_url: string;
+  summary: string;
+  steps: string[];
 };
 
 export type SchemeResults = {
@@ -26,8 +33,6 @@ export type SchemeMeta = {
   categories: Array<{ name: string; count: number }>;
   states?: Array<{ name: string; count: number }>;
   top_tags?: Array<{ name: string; count: number }>;
-  dataset: string;
-  coverage_note: string;
 };
 
 export type ChatCitation = {
@@ -42,6 +47,7 @@ export type ChatCitation = {
 export type ChatResponse = {
   answer: string;
   citations: ChatCitation[];
+  official_url?: string;
   checklist_items?: string[];
 };
 
@@ -51,6 +57,7 @@ export type SuggestRequest = {
   occupation?: string;
   income?: string;
   query?: string;
+  documents?: string[];
   limit?: number;
 };
 
@@ -63,4 +70,16 @@ export type SuggestMatch = {
 export type SuggestResponse = {
   items: SuggestMatch[];
   total_evaluated: number;
+};
+
+export type OcrResponse = {
+  document_name: string;
+  summary: string;
+  extracted_hints: {
+    state?: string;
+    occupation?: string;
+    income?: string;
+    category?: string;
+  };
+  ocr_engine: string;
 };

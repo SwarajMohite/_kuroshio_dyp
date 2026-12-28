@@ -3,8 +3,10 @@ import {
   CLOUD_STATUS_KEY,
   DOCUMENTS_KEY,
   PROFILE_KEY,
+  SAVED_AI_KEY,
   SAVED_KEY,
   getChecklists,
+  getSavedAiResponses,
   getSavedSchemes,
 } from "./storage";
 import { getSupabaseBrowserClient } from "./supabase";
@@ -24,42 +26,56 @@ function getWorkspace(userMetadata: Record<string, unknown> | undefined) {
     : {};
 }
 
-export async function syncWorkspaceValue(
-  key: "profile" | "documents" | "savedSchemes" | "checklists",
+let syncQueue: Promise<unknown> = Promise.resolve();
+
+export function syncWorkspaceValue(
+  key: "profile" | "documents" | "savedSchemes" | "checklists" | "savedResponses",
+  value: unknown,
+): Promise<CloudResult> {
+  const run = syncQueue.then(() => _performSync(key, value));
+  syncQueue = run.catch(() => {});
+  return run;
+}
+
+async function _performSync(
+  key: "profile" | "documents" | "savedSchemes" | "checklists" | "savedResponses",
   value: unknown,
 ): Promise<CloudResult> {
   const client = getSupabaseBrowserClient();
   if (!client) {
-    const message = "Supabase env is not configured; saved locally in this browser.";
+    const message = "Saved locally in this browser.";
     setCloudStatus(message);
     return { synced: false, message };
   }
 
   try {
-    const { data, error } = await client.auth.getSession();
-    if (error) throw error;
-    const session = data.session;
+    const sessionRes = await client.auth.getSession();
+    if (sessionRes.error) throw sessionRes.error;
+    const session = sessionRes.data.session;
     if (!session) {
       const requiresAuth = key === "profile" || key === "documents";
       const message = requiresAuth
-        ? "Sign in or create an account to save personal details and documents to Supabase."
-        : "Guest mode: saved in this browser. Sign in anytime to sync across devices.";
+        ? "Sign in or create an account to save personal details and documents."
+        : "Saved in this browser. Sign in anytime to sync across devices.";
       setCloudStatus(message);
       return { synced: false, message, requiresAuth };
     }
 
-    const workspace = getWorkspace(session.user.user_metadata);
+    // Fetch fresh user metadata so concurrent saves never overwrite each other
+    const userRes = await client.auth.getUser();
+    const freshUser = userRes.data.user ?? session.user;
+    const workspace = getWorkspace(freshUser.user_metadata);
     const updated = await client.auth.updateUser({
       data: { sevarth_workspace: { ...workspace, [key]: value } },
     });
     if (updated.error) throw updated.error;
 
-    const message = `Synced to your Sevarth account (${session.user.email ?? "signed in"}).`;
+    const message = `Synced to your account (${freshUser.email ?? "signed in"}).`;
     setCloudStatus(message);
     return { synced: true, message };
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "Supabase request failed.";
-    const message = `Sync failed; item remains in this browser. ${detail}`;
+    const detail = error instanceof Error ? error.message : "Sync request failed.";
+    const message = `Saved locally; cloud sync paused. ${detail}`;
     setCloudStatus(message);
     return { synced: false, message };
   }
@@ -68,7 +84,7 @@ export async function syncWorkspaceValue(
 export async function restoreWorkspace(): Promise<string> {
   const client = getSupabaseBrowserClient();
   if (!client) {
-    const message = "Supabase env is not configured; running in Guest Mode (browser storage).";
+    const message = "Guest Mode active.";
     setCloudStatus(message);
     return message;
   }
@@ -78,14 +94,13 @@ export async function restoreWorkspace(): Promise<string> {
     if (response.error) throw response.error;
     const session = response.data.session;
     if (!session) {
-      const message = "Guest Mode active. Browse schemes, use Sahayak AI, and save checklists locally.";
+      const message = "Guest Mode active.";
       setCloudStatus(message);
       return message;
     }
 
     const workspace = getWorkspace(session.user.user_metadata);
 
-    // Merge guest-saved schemes & checklists into cloud workspace if present
     const localSaved = getSavedSchemes();
     const cloudSaved = Array.isArray(workspace.savedSchemes)
       ? (workspace.savedSchemes as string[])
@@ -103,8 +118,20 @@ export async function restoreWorkspace(): Promise<string> {
       ),
     ];
 
+    const localResponses = getSavedAiResponses();
+    const cloudResponses = Array.isArray(workspace.savedResponses)
+      ? (workspace.savedResponses as Array<{ id: string }>)
+      : [];
+    const mergedResponses = [
+      ...localResponses,
+      ...cloudResponses.filter(
+        (r) => !localResponses.some((l) => l.id === r.id),
+      ),
+    ];
+
     window.localStorage.setItem(SAVED_KEY, JSON.stringify(mergedSaved));
     window.localStorage.setItem(CHECKLIST_KEY, JSON.stringify(mergedChecklists));
+    window.localStorage.setItem(SAVED_AI_KEY, JSON.stringify(mergedResponses));
 
     if (workspace.profile !== undefined) {
       window.localStorage.setItem(PROFILE_KEY, JSON.stringify(workspace.profile));
@@ -113,10 +140,10 @@ export async function restoreWorkspace(): Promise<string> {
       window.localStorage.setItem(DOCUMENTS_KEY, JSON.stringify(workspace.documents));
     }
 
-    // Persist merged guest items back to Supabase if needed
     if (
       mergedSaved.length !== cloudSaved.length ||
-      mergedChecklists.length !== cloudChecklists.length
+      mergedChecklists.length !== cloudChecklists.length ||
+      mergedResponses.length !== cloudResponses.length
     ) {
       await client.auth.updateUser({
         data: {
@@ -124,18 +151,19 @@ export async function restoreWorkspace(): Promise<string> {
             ...workspace,
             savedSchemes: mergedSaved,
             checklists: mergedChecklists,
+            savedResponses: mergedResponses,
           },
         },
       });
     }
 
     window.dispatchEvent(new Event("sevarth-storage"));
-    const message = `Signed in as ${session.user.email ?? "Citizen"}. Workspace synced with Supabase.`;
+    const message = `Signed in as ${session.user.email ?? "Citizen"}.`;
     setCloudStatus(message);
     return message;
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "Supabase request failed.";
-    const message = `Could not restore Supabase workspace. Local browser data is still available. ${detail}`;
+    const detail = error instanceof Error ? error.message : "Sync failed.";
+    const message = `Local browser data is active. ${detail}`;
     setCloudStatus(message);
     return message;
   }

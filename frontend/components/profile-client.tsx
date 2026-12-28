@@ -1,44 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
-import { fetchScheme, suggestSchemes } from "../lib/api";
+import { ChangeEvent, FormEvent, useEffect, useState } from "react";
+import { fetchScheme, scanDocumentOcr, suggestSchemes } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
 import {
   CHECKLIST_KEY,
-  CLOUD_STATUS_KEY,
   DOCUMENTS_KEY,
   EMPTY_CHECKLISTS,
   EMPTY_DOCUMENTS,
   EMPTY_PROFILE,
+  EMPTY_SAVED_AI,
   EMPTY_SAVED_SCHEMES,
   PROFILE_KEY,
+  SAVED_AI_KEY,
   SAVED_KEY,
   setChecklists,
   setDocuments,
   setProfile,
+  setSavedAiResponses,
   setSavedSchemes,
   type CitizenDocument,
 } from "../lib/storage";
 import type { Scheme, SuggestMatch } from "../lib/types";
 import { useStoredValue } from "../lib/use-stored-value";
+import { useVoice } from "../lib/use-voice";
 import { syncWorkspaceValue } from "../lib/supabase-workspace";
-import {
-  getDocumentDownloadUrl,
-  removeDocumentFile,
-  uploadDocumentFile,
-} from "../lib/supabase-documents";
 
 export function ProfileClient() {
   const { user, isGuest, openAuthModal, signOut, showToast } = useAuth();
+  const { speak, stopSpeaking, speaking } = useVoice();
   const profile = useStoredValue(PROFILE_KEY, EMPTY_PROFILE);
   const documents = useStoredValue(DOCUMENTS_KEY, EMPTY_DOCUMENTS);
   const checklists = useStoredValue(CHECKLIST_KEY, EMPTY_CHECKLISTS);
   const savedSlugs = useStoredValue(SAVED_KEY, EMPTY_SAVED_SCHEMES);
-  const cloudStatus = useStoredValue(
-    CLOUD_STATUS_KEY,
-    "Guest Mode active. Sign in to sync personal info & documents.",
-  );
+  const savedAi = useStoredValue(SAVED_AI_KEY, EMPTY_SAVED_AI);
 
   const [savedSchemes, setSavedSchemesList] = useState<Scheme[]>([]);
   const [profileSuggestions, setProfileSuggestions] = useState<SuggestMatch[]>([]);
@@ -46,38 +42,7 @@ export function ProfileClient() {
   const [documentName, setDocumentName] = useState("");
   const [documentStatus, setDocumentStatus] =
     useState<CitizenDocument["status"]>("Have it");
-  const [documentFile, setDocumentFile] = useState<File | null>(null);
-  const [uploadConsent, setUploadConsent] = useState(false);
-  const [uploading, setUploading] = useState(false);
-
-  useEffect(() => {
-    if (isGuest) return;
-    const hasCriteria =
-      profile.state.trim() ||
-      profile.occupation.trim() ||
-      profile.annualIncome.trim();
-    if (!hasCriteria) return;
-
-    let active = true;
-    suggestSchemes({
-      state: profile.state,
-      occupation: profile.occupation,
-      income: profile.annualIncome,
-      limit: 4,
-    })
-      .then((res) => {
-        if (active) setProfileSuggestions(res.items);
-      })
-      .catch(() => {
-        if (active) setProfileSuggestions([]);
-      })
-      .finally(() => {
-        if (active) setSuggestLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isGuest, profile.state, profile.occupation, profile.annualIncome]);
+  const [ocrBusy, setOcrBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -92,6 +57,37 @@ export function ProfileClient() {
       active = false;
     };
   }, [savedSlugs]);
+
+  useEffect(() => {
+    if (isGuest) return;
+    const hasCriteria =
+      profile.state.trim() ||
+      profile.occupation.trim() ||
+      profile.annualIncome.trim() ||
+      documents.length > 0;
+    if (!hasCriteria) return;
+
+    let active = true;
+    suggestSchemes({
+      state: profile.state,
+      occupation: profile.occupation,
+      income: profile.annualIncome,
+      documents: documents.map((d) => d.name),
+      limit: 4,
+    })
+      .then((res) => {
+        if (active) setProfileSuggestions(res.items);
+      })
+      .catch(() => {
+        if (active) setProfileSuggestions([]);
+      })
+      .finally(() => {
+        if (active) setSuggestLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isGuest, profile.state, profile.occupation, profile.annualIncome, documents]);
 
   async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,61 +106,78 @@ export function ProfileClient() {
       openAuthModal("Sign in or create an account to add documents to your Vault.");
       return;
     }
-    const name = documentName.trim() || documentFile?.name || "";
+    const name = documentName.trim();
     if (!name) return;
-    if (documentFile && !uploadConsent) {
-      showToast("Confirm the upload notice before sending this file to Supabase.");
+    const next: CitizenDocument[] = [
+      { id: crypto.randomUUID(), name, status: documentStatus },
+      ...documents,
+    ];
+    setDocuments(next);
+    setDocumentName("");
+    const result = await syncWorkspaceValue("documents", next);
+    showToast(result.synced ? `${name} added to your Document Vault!` : result.message);
+  }
+
+  async function handleOcrUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (isGuest) {
+      openAuthModal("Sign in or create an account to scan and save documents.");
       return;
     }
 
-    setUploading(true);
+    setOcrBusy(true);
     try {
-      const uploaded = documentFile
-        ? await uploadDocumentFile(documentFile)
-        : undefined;
-      const next: CitizenDocument[] = [
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Could not read file."));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await scanDocumentOcr({
+        filename: file.name,
+        mime_type: file.type || "image/jpeg",
+        data_base64: dataUrl,
+      });
+
+      const nextDocs: CitizenDocument[] = [
         {
           id: crypto.randomUUID(),
-          name,
-          status: documentStatus,
-          ...uploaded,
+          name: res.document_name,
+          status: "Have it",
+          summary: res.summary,
         },
         ...documents,
       ];
-      if (documentFile) {
-        if (!uploaded) {
-          throw new Error("The selected file could not be prepared for upload.");
-        }
-        const result = await syncWorkspaceValue("documents", next);
-        if (!result.synced) {
-          try {
-            await removeDocumentFile(uploaded.storagePath);
-          } catch (cleanupError) {
-            const detail = cleanupError instanceof Error
-              ? cleanupError.message
-              : "The uploaded file could not be removed.";
-            showToast(`${result.message} Cleanup also failed: ${detail}`);
-            return;
-          }
-          showToast(result.message);
-          return;
-        }
-        setDocuments(next);
-        showToast(`${name} uploaded to your private Supabase vault.`);
-      } else {
-        setDocuments(next);
-        const result = await syncWorkspaceValue("documents", next);
-        showToast(result.synced ? `${name} added to your Document Vault!` : result.message);
+      setDocuments(nextDocs);
+      await syncWorkspaceValue("documents", nextDocs);
+
+      // Enrich blank profile fields if OCR detected non-sensitive hints
+      const hints = res.extracted_hints || {};
+      if (
+        (!profile.state && hints.state) ||
+        (!profile.occupation && hints.occupation) ||
+        (!profile.annualIncome && hints.income)
+      ) {
+        const updatedProfile = {
+          ...profile,
+          state: profile.state || hints.state || "",
+          occupation: profile.occupation || hints.occupation || "",
+          annualIncome: profile.annualIncome || hints.income || "",
+        };
+        setProfile(updatedProfile);
+        await syncWorkspaceValue("profile", updatedProfile);
       }
-      setDocumentName("");
-      setDocumentFile(null);
-      setUploadConsent(false);
-      const fileInput = document.getElementById("vault-file") as HTMLInputElement | null;
-      if (fileInput) fileInput.value = "";
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Could not add this document.");
+
+      showToast(`OCR detected: ${res.document_name} — added to your Vault!`);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Could not scan document.",
+      );
     } finally {
-      setUploading(false);
+      setOcrBusy(false);
     }
   }
 
@@ -184,43 +197,10 @@ export function ProfileClient() {
 
   async function removeDocument(id: string) {
     if (isGuest) return;
-    const target = documents.find((doc) => doc.id === id);
     const next = documents.filter((doc) => doc.id !== id);
-    const result = await syncWorkspaceValue("documents", next);
-    if (!result.synced) {
-      showToast(result.message);
-      return;
-    }
     setDocuments(next);
-    if (target?.storagePath) {
-      try {
-        await removeDocumentFile(target.storagePath);
-      } catch (error) {
-        const detail = error instanceof Error
-          ? error.message
-          : "Could not delete the stored file.";
-        const rollback = await syncWorkspaceValue("documents", documents);
-        if (rollback.synced) {
-          setDocuments(documents);
-          showToast(`${detail} The document record was restored.`);
-        } else {
-          showToast(
-            `${detail} The account record was removed, but the file may remain in private storage. ${rollback.message}`,
-          );
-        }
-        return;
-      }
-    }
-    showToast("Document removed.");
-  }
-
-  async function openDocument(storagePath: string) {
-    try {
-      const signedUrl = await getDocumentDownloadUrl(storagePath);
-      window.open(signedUrl, "_blank", "noopener,noreferrer");
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : "Could not open this document.");
-    }
+    const result = await syncWorkspaceValue("documents", next);
+    showToast(result.synced ? "Document removed." : result.message);
   }
 
   async function updateChecklistItem(slug: string, index: number) {
@@ -246,6 +226,13 @@ export function ProfileClient() {
     await syncWorkspaceValue("savedSchemes", next);
   }
 
+  async function removeSavedAi(id: string) {
+    const next = savedAi.filter((item) => item.id !== id);
+    setSavedAiResponses(next);
+    showToast("Removed saved response.");
+    await syncWorkspaceValue("savedResponses", next);
+  }
+
   const displayName =
     profile.name ||
     (user?.user_metadata?.full_name as string | undefined) ||
@@ -264,7 +251,7 @@ export function ProfileClient() {
               Citizen Profile &amp; Document Vault
             </h1>
             <p className="text-sm text-gov-text mt-1 max-w-[720px]">
-              Keep your personal details, saved schemes, Sahayak RAG checklists, and document readiness in one place.
+              Manage your personal details, scanned documents, saved schemes, AI answers, and checklists.
             </p>
           </div>
           {!isGuest && (
@@ -283,8 +270,8 @@ export function ProfileClient() {
           )}
         </div>
 
-        {/* Auth / Guest Mode Status Banner */}
-        {isGuest ? (
+        {/* Guest Mode Banner */}
+        {isGuest && (
           <div className="bg-gov-sky/40 border border-gov-primary rounded p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <span className="material-symbols-outlined text-2xl text-navy mt-0.5" aria-hidden="true">
@@ -292,10 +279,10 @@ export function ProfileClient() {
               </span>
               <div>
                 <strong className="text-navy block">
-                  You are currently in Guest Mode
+                  You are currently browsing in Guest Mode
                 </strong>
                 <p className="text-sm text-navy/90">
-                  Saved schemes and checklists work in your browser. Create a free account or sign in with Supabase to add personal details and save your Document Vault.
+                  Your saved schemes, AI answers, and checklists are ready below. Sign in or create a free account to save personal details, scan documents with OCR, and get personalized scheme suggestions.
                 </p>
               </div>
             </div>
@@ -303,7 +290,7 @@ export function ProfileClient() {
               type="button"
               onClick={() =>
                 openAuthModal(
-                  "Create an account or sign in to add personal info and store your Document Vault in Supabase.",
+                  "Create an account or sign in to save personal info, scan documents with OCR, and unlock personalized scheme suggestions.",
                 )
               }
               className="shrink-0 px-5 py-2.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
@@ -311,14 +298,10 @@ export function ProfileClient() {
               Sign In / Create Account
             </button>
           </div>
-        ) : (
-          <p className="text-xs text-gov-text bg-light-surface border border-gov-grey rounded px-4 py-2.5">
-            {cloudStatus}
-          </p>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Personal Details (5 cols) — Gated behind Supabase Auth */}
+          {/* Left: Personal Details (5 cols) */}
           <section
             aria-labelledby="profile-details-heading"
             className="lg:col-span-5 bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
@@ -335,9 +318,7 @@ export function ProfileClient() {
                   Personal Details
                 </h2>
                 <p className="text-xs text-gov-text">
-                  {isGuest
-                    ? "Requires account sign-in"
-                    : "Synced with your Supabase account"}
+                  Used to suggest matching government schemes
                 </p>
               </div>
             </div>
@@ -348,16 +329,16 @@ export function ProfileClient() {
                   <span className="material-symbols-outlined text-lg text-gov-primary" aria-hidden="true">
                     lock
                   </span>
-                  <span>Sign in required to add personal info</span>
+                  <span>Sign in required to save personal info</span>
                 </div>
                 <p className="text-xs text-gov-text">
-                  To protect your personal details and sync them across sessions, please sign in or create an account.
+                  Create a free account or sign in to save your state, occupation, and income for personalized scheme recommendations.
                 </p>
                 <button
                   type="button"
                   onClick={() =>
                     openAuthModal(
-                      "Sign in or create an account to save your personal details in Supabase.",
+                      "Sign in or create an account to save your personal details.",
                     )
                   }
                   className="px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
@@ -452,23 +433,40 @@ export function ProfileClient() {
             )}
           </section>
 
-          {/* Right: Document Vault + Saved Schemes & Checklists (7 cols) */}
+          {/* Right: Document Vault (OCR) + Saved Items + Suggestions (7 cols) */}
           <div className="lg:col-span-7 flex flex-col gap-6">
-            {/* My Documents Vault — Gated behind Supabase Auth */}
+            {/* My Documents Vault */}
             <section
               aria-labelledby="vault-heading"
               className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
             >
-              <div>
-                <h2
-                  id="vault-heading"
-                  className="font-headline text-xl font-semibold text-navy"
-                >
-                  My Documents Vault
-                </h2>
-                <p className="text-xs text-gov-text mt-0.5">
-                  Upload demo-safe files to your private Supabase vault and track document readiness across schemes.
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2
+                    id="vault-heading"
+                    className="font-headline text-xl font-semibold text-navy"
+                  >
+                    My Documents Vault
+                  </h2>
+                  <p className="text-xs text-gov-text mt-0.5">
+                    Scan documents with OCR or add them manually to auto-check scheme checklists and improve suggestions.
+                  </p>
+                </div>
+                {!isGuest && (
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-navy text-on-navy hover:bg-gov-primary text-xs font-semibold cursor-pointer">
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      document_scanner
+                    </span>
+                    <span>{ocrBusy ? "Scanning..." : "Scan Document (OCR)"}</span>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      disabled={ocrBusy}
+                      onChange={(e) => void handleOcrUpload(e)}
+                      className="sr-only"
+                    />
+                  </label>
+                )}
               </div>
 
               {isGuest ? (
@@ -482,7 +480,7 @@ export function ProfileClient() {
                         Document Vault requires an account
                       </strong>
                       <p className="text-xs text-gov-text">
-                        Sign in or create an account to add documents and auto-match them against scheme checklists.
+                        Sign in to scan documents with OCR, store your document list, and auto-check them on scheme pages.
                       </p>
                     </div>
                   </div>
@@ -490,7 +488,7 @@ export function ProfileClient() {
                     type="button"
                     onClick={() =>
                       openAuthModal(
-                        "Sign in or create an account to manage your Document Vault in Supabase.",
+                        "Sign in or create an account to use Document OCR and your Vault.",
                       )
                     }
                     className="shrink-0 px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer"
@@ -500,6 +498,33 @@ export function ProfileClient() {
                 </div>
               ) : (
                 <>
+                  <label className="p-4 rounded border-2 border-dashed border-gov-primary bg-gov-sky/15 hover:bg-gov-sky/25 flex items-center justify-between gap-4 cursor-pointer transition-colors">
+                    <div className="flex items-center gap-3">
+                      <span className="w-10 h-10 rounded bg-gov-primary text-on-gov-primary flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                          document_scanner
+                        </span>
+                      </span>
+                      <div>
+                        <span className="block text-sm font-semibold text-navy">
+                          {ocrBusy
+                            ? "Scanning your document with AI..."
+                            : "Tap here to Scan or Upload Document (Photo / PDF)"}
+                        </span>
+                        <span className="text-xs text-gov-text">
+                          Auto-detects document name &amp; helps suggest matching schemes
+                        </span>
+                      </div>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      disabled={ocrBusy}
+                      onChange={(e) => void handleOcrUpload(e)}
+                      className="sr-only"
+                    />
+                  </label>
+
                   <form
                     onSubmit={handleAddDocument}
                     className="flex flex-col sm:flex-row gap-2"
@@ -508,7 +533,7 @@ export function ProfileClient() {
                       type="text"
                       value={documentName}
                       onChange={(e) => setDocumentName(e.target.value)}
-                      placeholder="e.g. Income Certificate, Caste Certificate"
+                      placeholder="Or type document name (e.g. Income Certificate)"
                       className="flex-1 h-10 px-3 rounded border border-input-border text-sm focus:outline-none focus:border-gov-primary"
                     />
                     <select
@@ -523,54 +548,20 @@ export function ProfileClient() {
                       <option value="Have it">Have it</option>
                       <option value="Need to get">Need to get</option>
                     </select>
-                    <label className="flex min-h-10 items-center rounded border border-input-border bg-light-surface px-3 text-xs text-gov-text">
-                      <span className="sr-only">Choose a PDF, JPG, or PNG file</span>
-                      <input
-                        id="vault-file"
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0] ?? null;
-                          setDocumentFile(file);
-                          setUploadConsent(false);
-                          if (file && !documentName.trim()) {
-                            setDocumentName(file.name.replace(/\.[^.]+$/, ""));
-                          }
-                        }}
-                        className="max-w-48 text-[10px]"
-                      />
-                    </label>
                     <button
                       type="submit"
-                      disabled={uploading}
-                      className="inline-flex items-center justify-center gap-1 h-10 px-4 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer disabled:opacity-60"
+                      className="inline-flex items-center justify-center gap-1 h-10 px-4 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-base" aria-hidden="true">
-                        {uploading ? "hourglass_top" : documentFile ? "upload_file" : "add"}
+                        add
                       </span>
-                      <span>{uploading ? "Uploading…" : documentFile ? "Upload" : "Add record"}</span>
+                      <span>Add</span>
                     </button>
                   </form>
-                  {documentFile && (
-                    <label className="flex items-start gap-2 rounded border border-warning-container bg-warning-container/40 p-3 text-xs text-on-warning-container">
-                      <input
-                        type="checkbox"
-                        checked={uploadConsent}
-                        onChange={(event) => setUploadConsent(event.target.checked)}
-                        className="mt-0.5"
-                      />
-                      <span>
-                        I confirm this is a synthetic or redacted test file and consent to upload it to my private Supabase vault. Do not upload Aadhaar, bank, or unredacted personal documents in this demo.
-                      </span>
-                    </label>
-                  )}
-                  <p className="text-[11px] text-gov-text">
-                    Only PDF, JPG, or PNG up to 8 MB. Files go to private Supabase Storage; their metadata is saved in your Supabase account. Use synthetic or redacted test documents only.
-                  </p>
 
                   {documents.length === 0 ? (
                     <p className="text-sm text-gov-text py-2">
-                      No documents added yet. Add documents you hold above.
+                      No documents added yet. Scan a document with OCR or add one manually above.
                     </p>
                   ) : (
                     <div className="flex flex-col gap-2">
@@ -583,25 +574,18 @@ export function ProfileClient() {
                             <span className="material-symbols-outlined text-xl text-gov-blue" aria-hidden="true">
                               description
                             </span>
-                            <span className="font-medium text-sm text-navy">
-                              {doc.name}
-                              <small className="block text-[10px] text-gov-text">
-                                {doc.storagePath ? "Private file uploaded" : "Document record only"}
-                              </small>
-                            </span>
+                            <div>
+                              <span className="font-medium text-sm text-navy block">
+                                {doc.name}
+                              </span>
+                              {doc.summary && (
+                                <span className="text-xs text-gov-text">
+                                  {doc.summary}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            {doc.storagePath && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (doc.storagePath) void openDocument(doc.storagePath);
-                                }}
-                                className="text-xs font-semibold text-gov-primary hover:underline"
-                              >
-                                Open
-                              </button>
-                            )}
+                          <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
                               onClick={() => void toggleDocumentStatus(doc.id)}
@@ -632,7 +616,7 @@ export function ProfileClient() {
               )}
             </section>
 
-            {/* Saved Schemes & RAG Checklists (Works in Guest Mode & Signed-in Mode) */}
+            {/* Saved Schemes, Checklists & AI Responses */}
             <section
               id="saved"
               aria-labelledby="saved-heading"
@@ -643,10 +627,10 @@ export function ProfileClient() {
                   id="saved-heading"
                   className="font-headline text-xl font-semibold text-navy"
                 >
-                  Saved Schemes &amp; RAG Checklists
+                  Saved Schemes, Checklists &amp; AI Notes
                 </h2>
                 <span className="text-xs font-medium text-gov-text">
-                  {savedSchemes.length} schemes • {checklists.length} checklists
+                  {savedSchemes.length} schemes • {checklists.length} checklists • {savedAi.length} notes
                 </span>
               </div>
 
@@ -681,21 +665,21 @@ export function ProfileClient() {
                           {s.name}
                         </h3>
                         <p className="text-xs text-gov-text mt-1">
-                          {s.level} Level
+                          {s.level} Scheme
                         </p>
                       </div>
                       <Link
                         href={`/schemes/${encodeURIComponent(s.slug)}`}
                         className="text-xs font-semibold text-gov-primary hover:underline"
                       >
-                        Open Scheme &amp; Sahayak →
+                        Open Scheme &amp; Checklist →
                       </Link>
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Saved Checklists with interactive progress tracking */}
+              {/* Saved Checklists */}
               {checklists.length > 0 && (
                 <div className="pt-4 border-t border-gov-grey flex flex-col gap-3">
                   <h3 className="text-sm font-semibold text-navy">
@@ -748,31 +732,81 @@ export function ProfileClient() {
                   })}
                 </div>
               )}
+
+              {/* Saved AI Responses */}
+              {savedAi.length > 0 && (
+                <div className="pt-4 border-t border-gov-grey flex flex-col gap-3">
+                  <h3 className="text-sm font-semibold text-navy">
+                    Saved Sahayak AI Answers
+                  </h3>
+                  {savedAi.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-4 rounded border border-gov-grey bg-gov-light flex flex-col gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <strong className="text-xs text-navy">
+                          {item.question}
+                        </strong>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              speaking ? stopSpeaking() : speak(item.answer)
+                            }
+                            className="text-xs text-gov-primary hover:underline cursor-pointer"
+                          >
+                            {speaking ? "Stop" : "Listen"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void removeSavedAi(item.id)}
+                            className="text-xs text-gov-text hover:text-light-error cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-gov-text whitespace-pre-line line-clamp-4">
+                        {item.answer}
+                      </p>
+                      {item.officialUrl && (
+                        <a
+                          href={item.officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold text-gov-primary hover:underline"
+                        >
+                          Official Portal ↗
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
-            {/* Suggested Schemes Based on Logged-In Profile */}
+            {/* Suggested Schemes Based on Logged-In Profile & Vault */}
             <section
               aria-labelledby="profile-suggestions-heading"
               className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2
-                    id="profile-suggestions-heading"
-                    className="font-headline text-xl font-semibold text-navy"
-                  >
-                    Suggested Schemes for Your Profile
-                  </h2>
-                  <p className="text-xs text-gov-text mt-0.5">
-                    Personalized recommendations from dataset.csv based on your saved State, Occupation, and Income.
-                  </p>
-                </div>
+              <div>
+                <h2
+                  id="profile-suggestions-heading"
+                  className="font-headline text-xl font-semibold text-navy"
+                >
+                  Suggested Schemes for Your Profile
+                </h2>
+                <p className="text-xs text-gov-text mt-0.5">
+                  Personalized recommendations based on your saved Personal Details and Document Vault.
+                </p>
               </div>
 
               {isGuest ? (
                 <div className="p-4 rounded bg-gov-light border border-gov-grey flex items-center justify-between gap-4">
                   <span className="text-xs text-gov-text">
-                    Sign in and save your Personal Details to unlock profile-based scheme suggestions.
+                    Sign in and save your Personal Details or scan documents to unlock personalized scheme suggestions.
                   </span>
                   <button
                     type="button"
@@ -788,15 +822,16 @@ export function ProfileClient() {
                 </div>
               ) : !profile.state.trim() &&
                 !profile.occupation.trim() &&
-                !profile.annualIncome.trim() ? (
+                !profile.annualIncome.trim() &&
+                documents.length === 0 ? (
                 <p className="text-sm text-gov-text">
-                  Fill in your State, Occupation, or Annual Income on the left and save to see personalized scheme suggestions here.
+                  Fill in your State, Occupation, Annual Income, or scan a document in your Vault to see personalized scheme suggestions here.
                 </p>
               ) : suggestLoading ? (
                 <p className="text-sm text-gov-text">Matching schemes to your profile...</p>
               ) : profileSuggestions.length === 0 ? (
                 <p className="text-sm text-gov-text">
-                  No direct profile matches found. Try updating your occupation keyword or{" "}
+                  No direct profile matches found. Try updating your occupation or{" "}
                   <Link href="/sahayak" className="text-gov-primary font-semibold hover:underline">
                     ask Sahayak AI →
                   </Link>

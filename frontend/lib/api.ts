@@ -1,6 +1,8 @@
 import type {
   ChatResponse,
+  OcrResponse,
   Scheme,
+  SchemeGuide,
   SchemeMeta,
   SchemeResults,
   SuggestRequest,
@@ -37,15 +39,34 @@ export function fetchScheme(slug: string) {
   return request<Scheme>(`/api/schemes/${encodeURIComponent(slug)}`);
 }
 
-export function askAssistant(message: string, schemeSlug?: string) {
+export function fetchSchemeGuide(slug: string) {
+  return request<SchemeGuide>(`/api/schemes/${encodeURIComponent(slug)}/guide`);
+}
+
+export function askAssistant(
+  message: string,
+  schemeSlug?: string,
+  language = "en",
+) {
   return request<ChatResponse>("/api/chat", {
     method: "POST",
-    body: JSON.stringify({ message, scheme_slug: schemeSlug }),
+    body: JSON.stringify({ message, scheme_slug: schemeSlug, language }),
   });
 }
 
 export function suggestSchemes(payload: SuggestRequest) {
   return request<SuggestResponse>("/api/suggest", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function scanDocumentOcr(payload: {
+  filename: string;
+  mime_type: string;
+  data_base64: string;
+}) {
+  return request<OcrResponse>("/api/ocr", {
     method: "POST",
     body: JSON.stringify(payload),
   });

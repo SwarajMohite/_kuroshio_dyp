@@ -1,22 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { askAssistant, suggestSchemes } from "../lib/api";
+import { useAuth } from "../lib/auth-context";
+import {
+  getSavedAiResponses,
+  setSavedAiResponses,
+  type SavedAiResponse,
+} from "../lib/storage";
+import { syncWorkspaceValue } from "../lib/supabase-workspace";
+import { useVoice } from "../lib/use-voice";
 import type { ChatCitation, SuggestMatch } from "../lib/types";
+import { FormattedMessage } from "./formatted-message";
 import { SaveSchemeButton } from "./save-scheme-button";
-import { VoiceInputButton, VoiceResponseButton } from "./voice-controls";
 
 type Message = {
+  id: string;
   role: "assistant" | "citizen";
+  question?: string;
   text: string;
+  officialUrl?: string;
+  checklistItems?: string[];
   citations?: ChatCitation[];
+  saved?: boolean;
 };
 
 export function SahayakClient() {
+  const { showToast, language } = useAuth();
+  const {
+    listening,
+    speaking,
+    startListening,
+    stopListening,
+    speak,
+    stopSpeaking,
+  } = useVoice();
+
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, sending]);
 
   // Eligibility / Scheme Suggester state
   const [state, setState] = useState("");
@@ -29,18 +58,29 @@ export function SahayakClient() {
   async function askGlobal(raw: string) {
     const text = raw.trim();
     if (!text || sending) return;
-    setMessages((prev) => [...prev, { role: "citizen", text }]);
+    setMessages((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), role: "citizen", text },
+    ]);
     setSending(true);
     try {
-      const res = await askAssistant(text);
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", text: res.answer, citations: res.citations },
-      ]);
+      const res = await askAssistant(text, undefined, language);
+      const reply: Message = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        question: text,
+        text: res.answer,
+        officialUrl: res.official_url,
+        checklistItems: res.checklist_items,
+        citations: res.citations,
+      };
+      setMessages((prev) => [...prev, reply]);
+      if (autoSpeak) speak(res.answer);
     } catch (err) {
       setMessages((prev) => [
         ...prev,
         {
+          id: crypto.randomUUID(),
           role: "assistant",
           text:
             err instanceof Error
@@ -59,6 +99,28 @@ export function SahayakClient() {
     const q = question;
     setQuestion("");
     void askGlobal(q);
+  }
+
+  async function handleSaveResponse(msg: Message) {
+    const entry: SavedAiResponse = {
+      id: msg.id,
+      question: msg.question || "Sahayak AI Guidance",
+      answer: msg.text,
+      officialUrl: msg.officialUrl,
+      savedAt: new Date().toISOString(),
+    };
+    const existing = getSavedAiResponses().filter((r) => r.id !== msg.id);
+    const next = [entry, ...existing];
+    setSavedAiResponses(next);
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msg.id ? { ...m, saved: true } : m)),
+    );
+    const res = await syncWorkspaceValue("savedResponses", next);
+    showToast(
+      res.synced
+        ? "Response saved to your account!"
+        : "Response saved! View it anytime in your Profile.",
+    );
   }
 
   async function handleSuggest(e: FormEvent<HTMLFormElement>) {
@@ -81,46 +143,71 @@ export function SahayakClient() {
   return (
     <main className="flex-1 bg-gov-light py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-        <div className="bg-gov-sky text-on-gov-sky border border-gov-grey rounded p-6 flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-2xl text-navy" aria-hidden="true">
-              auto_awesome
-            </span>
-            <h1 className="font-display text-2xl md:text-3xl font-semibold text-navy">
-              Sahayak RAG Assistant &amp; Eligibility Matcher
-            </h1>
+        <div className="bg-gov-sky text-on-gov-sky border border-gov-grey rounded p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-2xl text-navy" aria-hidden="true">
+                auto_awesome
+              </span>
+              <h1 className="font-display text-2xl md:text-3xl font-semibold text-navy">
+                Sahayak AI Assistant
+              </h1>
+            </div>
+            <p className="text-sm text-navy max-w-2xl">
+              Ask about any Central or State welfare scheme—including the latest 2025–2026 initiatives—by typing or speaking. Save answers and checklists directly to your space.
+            </p>
           </div>
-          <p className="text-sm text-navy max-w-3xl">
-            Ask questions across all 3,400+ schemes in dataset.csv or enter your basic details to find matching schemes—available immediately in Guest Mode.
-          </p>
+          <label className="inline-flex items-center gap-2 px-3 py-2 rounded bg-light-surface border border-gov-grey text-xs font-semibold text-navy cursor-pointer shrink-0">
+            <input
+              type="checkbox"
+              checked={autoSpeak}
+              onChange={(e) => setAutoSpeak(e.target.checked)}
+              className="rounded border-input-border text-gov-primary"
+            />
+            <span>Auto-read replies</span>
+          </label>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Global Sahayak RAG Chat (7 cols) */}
+          {/* Left: Clean Gemini-style Sahayak RAG Chat (7 cols) */}
           <section
-            aria-label="Global Sahayak RAG Chat"
+            aria-label="Sahayak AI Chat"
             className="lg:col-span-7 bg-light-surface border border-gov-grey rounded overflow-hidden flex flex-col"
           >
             <div className="bg-navy text-on-navy px-5 py-3.5 flex items-center justify-between">
-              <span className="font-semibold text-sm">
-                Ask Across All Schemes (dataset.csv RAG)
+              <span className="font-semibold text-sm flex items-center gap-2">
+                <span className="material-symbols-outlined text-gov-teal text-lg" aria-hidden="true">
+                  forum
+                </span>
+                Ask Sahayak (Text &amp; Voice)
               </span>
-              <span className="text-xs text-gov-sky">Source-grounded</span>
+              {speaking && (
+                <button
+                  type="button"
+                  onClick={stopSpeaking}
+                  className="text-xs px-2.5 py-1 rounded bg-gov-primary text-on-gov-primary hover:bg-gov-blue cursor-pointer"
+                >
+                  Stop Speaking
+                </button>
+              )}
             </div>
 
             <div
-              className="p-4 flex flex-col gap-4 min-h-[340px] max-h-[500px] overflow-y-auto"
+              className="p-5 flex flex-col gap-4 h-[58vh] min-h-[380px] max-h-[600px] overflow-y-auto overscroll-contain scroll-smooth"
               aria-live="polite"
             >
               {messages.length === 0 && (
-                <div className="bg-gov-light border border-gov-grey rounded p-4 text-sm text-gov-text">
-                  Try asking about scholarships, farmer assistance, MSME loans, women empowerment, or construction worker benefits.
+                <div className="bg-gov-light border border-gov-grey rounded p-5 text-sm text-gov-text flex flex-col gap-2">
+                  <strong className="text-navy">How can Sahayak help you today?</strong>
+                  <p>
+                    Ask about scheme eligibility, benefits, required documents, official portals, or latest 2025–2026 welfare schemes. Use the microphone button to speak your question.
+                  </p>
                 </div>
               )}
 
-              {messages.map((msg, idx) => (
+              {messages.map((msg) => (
                 <div
-                  key={`${msg.role}-${idx}`}
+                  key={msg.id}
                   className={
                     msg.role === "citizen"
                       ? "flex justify-end"
@@ -128,77 +215,124 @@ export function SahayakClient() {
                   }
                 >
                   {msg.role === "citizen" ? (
-                    <div className="max-w-[85%] bg-gov-light border border-gov-grey text-navy rounded px-4 py-2.5 text-sm">
+                    <div className="max-w-[85%] bg-gov-primary text-on-gov-primary rounded px-4 py-2.5 text-sm">
                       {msg.text}
                     </div>
                   ) : (
-                    <div className="bg-light-surface border border-gov-grey rounded p-4 flex flex-col gap-3">
-                      <p className="text-sm text-gov-text">{msg.text}</p>
-                      <VoiceResponseButton
-                        text={[
-                          msg.text,
-                          ...(msg.citations ?? []).map((citation) => citation.excerpt),
-                        ].join(". ")}
-                      />
-                      {msg.citations?.map((cit, cIdx) => {
-                        const isFallback = cit.source_type === "up_to_date_fallback";
-                        return (
-                          <div
-                            key={`${cit.scheme_slug}-${cIdx}`}
-                            className="bg-gov-light border border-gov-grey rounded p-3 text-xs flex flex-col gap-1.5"
-                          >
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                              {isFallback ? (
-                                <span className="font-semibold text-navy">
-                                  {cit.scheme_name}
-                                </span>
-                              ) : (
-                                <Link
-                                  href={`/schemes/${encodeURIComponent(cit.scheme_slug)}`}
-                                  className="font-semibold text-gov-primary hover:underline"
+                    <div className="bg-light-surface border border-gov-grey rounded p-4 flex flex-col gap-3 shadow-xs">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-navy">
+                        <span className="w-6 h-6 rounded bg-gov-sky text-navy flex items-center justify-center">
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            auto_awesome
+                          </span>
+                        </span>
+                        <span>Sahayak</span>
+                      </div>
+                      <FormattedMessage text={msg.text} />
+
+                      {msg.officialUrl && (
+                        <a
+                          href={msg.officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-gov-light border border-gov-primary text-gov-primary hover:bg-gov-sky/30 text-xs font-semibold"
+                        >
+                          <span>Visit Official Portal</span>
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            open_in_new
+                          </span>
+                        </a>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gov-grey">
+                        <button
+                          type="button"
+                          onClick={() => (speaking ? stopSpeaking() : speak(msg.text))}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-gov-grey bg-gov-light hover:border-gov-primary text-xs font-medium text-navy cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            {speaking ? "volume_off" : "volume_up"}
+                          </span>
+                          <span>{speaking ? "Stop" : "Listen"}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={msg.saved}
+                          onClick={() => void handleSaveResponse(msg)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium cursor-pointer ${
+                            msg.saved
+                              ? "bg-success-container text-on-success-container border-light-secondary"
+                              : "bg-light-surface text-gov-primary border-gov-primary hover:bg-gov-light"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            {msg.saved ? "bookmark_added" : "bookmark_add"}
+                          </span>
+                          <span>{msg.saved ? "Saved" : "Save Response"}</span>
+                        </button>
+                      </div>
+
+                      {msg.citations && msg.citations.length > 0 && (
+                        <details className="text-xs text-gov-text">
+                          <summary className="cursor-pointer font-medium text-gov-primary">
+                            View related schemes ({msg.citations.length})
+                          </summary>
+                          <div className="mt-2 flex flex-col gap-2">
+                            {msg.citations.map((cit, cIdx) => {
+                              const isFallback =
+                                cit.source_type === "up_to_date_fallback";
+                              return (
+                                <div
+                                  key={`${cit.scheme_slug}-${cIdx}`}
+                                  className="bg-gov-light border border-gov-grey rounded p-2.5 flex flex-col gap-1"
                                 >
-                                  {cit.scheme_name} →
-                                </Link>
-                              )}
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`px-2 py-0.5 rounded font-medium ${
-                                    isFallback
-                                      ? "bg-warning-container text-on-warning-container"
-                                      : "bg-light-surface border border-gov-grey text-navy"
-                                  }`}
-                                >
-                                  {isFallback ? "Up-to-date Fallback" : cit.field}
-                                </span>
-                              </div>
-                            </div>
-                            <p className="text-gov-text whitespace-pre-line">
-                              {cit.excerpt}
-                            </p>
-                            <span className="text-[11px] text-gov-text/80">
-                              Source: {cit.source}
-                            </span>
+                                  <div className="flex items-center justify-between gap-2">
+                                    {isFallback ? (
+                                      <span className="font-semibold text-navy">
+                                        {cit.scheme_name}
+                                      </span>
+                                    ) : (
+                                      <Link
+                                        href={`/schemes/${encodeURIComponent(cit.scheme_slug)}`}
+                                        className="font-semibold text-gov-primary hover:underline"
+                                      >
+                                        {cit.scheme_name} →
+                                      </Link>
+                                    )}
+                                    <span className="px-2 py-0.5 rounded bg-light-surface border border-gov-grey text-[11px] text-navy">
+                                      {isFallback ? "Latest Update" : cit.field}
+                                    </span>
+                                  </div>
+                                  <p className="text-gov-text line-clamp-3">
+                                    {cit.excerpt}
+                                  </p>
+                                </div>
+                              );
+                            })}
                           </div>
-                        );
-                      })}
+                        </details>
+                      )}
                     </div>
                   )}
                 </div>
               ))}
 
               {sending && (
-                <p className="text-xs text-gov-text italic">
-                  Searching 3,400+ schemes...
-                </p>
+                <div className="flex items-center gap-2 text-xs text-gov-text">
+                  <span className="w-2 h-2 rounded-full bg-gov-primary animate-ping" />
+                  <span>Sahayak is thinking...</span>
+                </div>
               )}
+              <div ref={messagesEndRef} />
             </div>
 
             <div className="p-4 bg-gov-light border-t border-gov-grey flex flex-col gap-3">
               <div className="flex flex-wrap gap-2">
                 {[
-                  "Scholarship for backward class students",
-                  "Financial assistance for fishermen",
-                  "Loan for women entrepreneurs",
+                  "PM Surya Ghar Muft Bijli Yojana",
+                  "Scholarship for college students",
+                  "Majhi Ladki Bahin eligibility & documents",
                 ].map((prompt) => (
                   <button
                     key={prompt}
@@ -210,15 +344,36 @@ export function SahayakClient() {
                   </button>
                 ))}
               </div>
-              <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-2">
+              <form onSubmit={handleSubmit} className="flex gap-2">
                 <input
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
-                  placeholder="Ask Sahayak about any welfare scheme..."
-                  className="min-w-[180px] flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                  placeholder="Ask anything about government schemes..."
+                  className="flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                 />
-                <VoiceInputButton onTranscript={setQuestion} />
+                <button
+                  type="button"
+                  onClick={() =>
+                    listening
+                      ? stopListening()
+                      : startListening((text) => {
+                          setQuestion(text);
+                          void askGlobal(text);
+                        })
+                  }
+                  aria-label={listening ? "Stop voice input" : "Speak question"}
+                  title={listening ? "Listening..." : "Speak your question"}
+                  className={`w-11 h-11 rounded border flex items-center justify-center shrink-0 cursor-pointer ${
+                    listening
+                      ? "bg-light-error-container border-light-error text-light-error animate-pulse"
+                      : "bg-light-surface border-input-border text-gov-primary hover:bg-gov-light"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                    {listening ? "mic_off" : "mic"}
+                  </span>
+                </button>
                 <button
                   type="submit"
                   disabled={sending || !question.trim()}
@@ -240,7 +395,7 @@ export function SahayakClient() {
                 Find Matching Schemes
               </h2>
               <p className="text-xs text-gov-text mt-0.5">
-                Fill any fields below to get ranked suggestions from dataset.csv.
+                Enter your basic details to discover schemes tailored to you.
               </p>
             </div>
 
@@ -286,7 +441,7 @@ export function SahayakClient() {
               </div>
               <div>
                 <label htmlFor="s-inc" className="block text-xs font-semibold text-navy mb-1">
-                  Income Keyword
+                  Income Tier
                 </label>
                 <select
                   id="s-inc"

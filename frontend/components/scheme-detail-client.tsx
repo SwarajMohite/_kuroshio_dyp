@@ -1,43 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { askAssistant, fetchScheme } from "../lib/api";
+import { askAssistant, fetchScheme, fetchSchemeGuide } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
 import {
   DOCUMENTS_KEY,
   EMPTY_DOCUMENTS,
   getChecklists,
+  getSavedAiResponses,
   setChecklists,
+  setSavedAiResponses,
+  type SavedAiResponse,
   type SavedChecklist,
 } from "../lib/storage";
 import { useStoredValue } from "../lib/use-stored-value";
-import type { ChatCitation, Scheme } from "../lib/types";
+import { useVoice } from "../lib/use-voice";
+import type { ChatCitation, Scheme, SchemeGuide } from "../lib/types";
 import { syncWorkspaceValue } from "../lib/supabase-workspace";
+import { FormattedMessage } from "./formatted-message";
 import { SaveSchemeButton } from "./save-scheme-button";
-import { VoiceInputButton, VoiceResponseButton } from "./voice-controls";
 
 type Message = {
+  id: string;
   role: "assistant" | "citizen";
+  question?: string;
   text: string;
+  officialUrl?: string;
   citations?: ChatCitation[];
   checklistItems?: string[];
+  saved?: boolean;
 };
 
 export function SchemeDetailClient() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
-  const { showToast, isGuest } = useAuth();
+  const { showToast, isGuest, language } = useAuth();
+  const {
+    listening,
+    speaking,
+    startListening,
+    stopListening,
+    speak,
+    stopSpeaking,
+  } = useVoice();
   const vaultDocuments = useStoredValue(DOCUMENTS_KEY, EMPTY_DOCUMENTS);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const [scheme, setScheme] = useState<Scheme | null>(null);
+  const [guide, setGuide] = useState<SchemeGuide | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [checked, setChecked] = useState<boolean[]>([]);
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, sending]);
 
   useEffect(() => {
     let active = true;
@@ -57,6 +79,12 @@ export function SchemeDetailClient() {
         } else {
           setChecked(value.documents_items.map(() => false));
         }
+        // Fetch official portal & structured steps in background
+        fetchSchemeGuide(value.slug)
+          .then((g) => {
+            if (active) setGuide(g);
+          })
+          .catch(() => {});
       })
       .catch((reason: Error) => {
         if (active) setError(reason.message);
@@ -92,7 +120,7 @@ export function SchemeDetailClient() {
       schemeName: scheme.name,
       items: labels.map((label, index) => ({
         label,
-        checked: customItems ? false : Boolean(checked[index]),
+        checked: customItems ? false : Boolean(checked[index] || isInVault(label)),
       })),
       updatedAt: new Date().toISOString(),
     };
@@ -104,42 +132,50 @@ export function SchemeDetailClient() {
     const res = await syncWorkspaceValue("checklists", next);
     showToast(
       res.synced
-        ? "Checklist saved and synced to your Supabase profile!"
-        : "Checklist saved to your browser (Guest Mode)!",
+        ? "Checklist saved and synced to your account!"
+        : "Checklist saved! Track it in your Profile.",
     );
   }
 
-  async function persistChecklistProgress(nextChecked: boolean[]) {
-    if (!scheme || !scheme.documents_items.length) return;
-    const item: SavedChecklist = {
-      schemeSlug: scheme.slug,
+  async function saveAiReply(msg: Message) {
+    if (!scheme) return;
+    const entry: SavedAiResponse = {
+      id: msg.id,
+      question: msg.question || `Question on ${scheme.name}`,
+      answer: msg.text,
+      officialUrl: msg.officialUrl,
       schemeName: scheme.name,
-      items: scheme.documents_items.map((label, index) => ({
-        label,
-        checked: Boolean(nextChecked[index]),
-      })),
-      updatedAt: new Date().toISOString(),
+      schemeSlug: scheme.slug,
+      savedAt: new Date().toISOString(),
     };
-    const current = getChecklists().filter(
-      (entry) => entry.schemeSlug !== scheme.slug,
+    const existing = getSavedAiResponses().filter((r) => r.id !== msg.id);
+    const next = [entry, ...existing];
+    setSavedAiResponses(next);
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msg.id ? { ...m, saved: true } : m)),
     );
-    const next = [item, ...current];
-    setChecklists(next);
-    await syncWorkspaceValue("checklists", next);
+    await syncWorkspaceValue("savedResponses", next);
+    showToast("AI response saved to your Profile!");
   }
 
   async function askQuestionText(raw: string) {
     const message = raw.trim();
     if (!message || sending) return;
-    setMessages((current) => [...current, { role: "citizen", text: message }]);
+    setMessages((current) => [
+      ...current,
+      { id: crypto.randomUUID(), role: "citizen", text: message },
+    ]);
     setSending(true);
     try {
-      const response = await askAssistant(message, slug);
+      const response = await askAssistant(message, slug, language);
       setMessages((current) => [
         ...current,
         {
+          id: crypto.randomUUID(),
           role: "assistant",
+          question: message,
           text: response.answer,
+          officialUrl: response.official_url,
           citations: response.citations,
           checklistItems: response.checklist_items,
         },
@@ -148,6 +184,7 @@ export function SchemeDetailClient() {
       setMessages((current) => [
         ...current,
         {
+          id: crypto.randomUUID(),
           role: "assistant",
           text:
             reason instanceof Error
@@ -187,7 +224,7 @@ export function SchemeDetailClient() {
           <div className="bg-light-error-container border border-light-error rounded p-6 text-light-on-error-container flex flex-col gap-3">
             <strong className="text-lg">Scheme unavailable</strong>
             <p className="text-sm">
-              {error || "This scheme was not found in the supplied dataset."}
+              {error || "This scheme could not be found."}
             </p>
             <Link href="/" className="text-sm font-semibold underline">
               ← Return to Browse Schemes
@@ -197,6 +234,8 @@ export function SchemeDetailClient() {
       </main>
     );
   }
+
+  const officialUrl = guide?.official_url || scheme.official_url || "";
 
   return (
     <main className="flex-1 bg-gov-light">
@@ -235,41 +274,74 @@ export function SchemeDetailClient() {
                     {scheme.name}
                   </h1>
                   <p className="text-sm text-gov-text">
-                    {scheme.level} Level • {scheme.tags || "Dataset record"}
+                    {scheme.level} Welfare Scheme {scheme.tags ? `• ${scheme.tags}` : ""}
                   </p>
                 </div>
-                <SaveSchemeButton slug={scheme.slug} className="min-h-[40px] px-4 py-2 text-sm" />
+                <div className="flex items-center gap-2 no-print">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speaking
+                        ? stopSpeaking()
+                        : speak(
+                            `${scheme.name}. ${guide?.summary || scheme.details} Benefits: ${scheme.benefits}`,
+                          )
+                    }
+                    className="inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded border border-gov-grey bg-gov-light hover:border-gov-primary text-navy text-xs font-semibold cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      {speaking ? "volume_off" : "volume_up"}
+                    </span>
+                    <span>{speaking ? "Stop" : "Listen"}</span>
+                  </button>
+                  <SaveSchemeButton slug={scheme.slug} className="min-h-[40px] px-4 py-2 text-sm" />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-gov-grey">
                 <div className="bg-gov-light rounded p-4 border border-gov-grey">
                   <span className="block text-xs font-medium text-gov-text">
-                    Benefits Summary
+                    Key Benefits
                   </span>
                   <span className="text-sm font-semibold text-on-success-container line-clamp-3 mt-1 block">
-                    {scheme.benefits || "See scheme details below"}
+                    {scheme.benefits || "See scheme overview below"}
                   </span>
                 </div>
-                <div className="bg-gov-light rounded p-4 border border-gov-grey">
+                <div className="bg-gov-light rounded p-4 border border-gov-grey flex flex-col justify-between">
                   <span className="block text-xs font-medium text-gov-text">
-                    Record Source
+                    Official Portal
                   </span>
-                  <span className="font-mono text-sm font-semibold text-navy mt-1 block">
-                    dataset.csv ({scheme.slug})
-                  </span>
+                  {officialUrl ? (
+                    <a
+                      href={officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-gov-primary hover:underline mt-1 break-all"
+                    >
+                      <span>{officialUrl}</span>
+                      <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">
+                        open_in_new
+                      </span>
+                    </a>
+                  ) : (
+                    <span className="text-xs text-gov-text mt-1">
+                      Check MyScheme.gov.in or your nearest CSC
+                    </span>
+                  )}
                 </div>
-              </div>
-
-              <div className="p-3 rounded bg-warning-container text-on-warning-container text-xs">
-                <strong>Guidance note:</strong> This record is from the supplied dataset. Always verify current eligibility and deadlines on the official department portal before applying.
               </div>
             </section>
 
             {/* Scheme Details */}
             <section className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-3">
               <h2 className="font-headline text-xl font-semibold text-navy">
-                Scheme Overview &amp; Benefits
+                Overview &amp; Benefits
               </h2>
+              {guide?.summary && (
+                <div className="p-3.5 rounded bg-gov-sky/25 border border-gov-sky text-sm text-navy font-medium">
+                  {guide.summary}
+                </div>
+              )}
               {scheme.details && (
                 <p className="text-sm text-gov-text whitespace-pre-line leading-relaxed">
                   {scheme.details}
@@ -290,7 +362,7 @@ export function SchemeDetailClient() {
             {/* Eligibility & Key Rules */}
             <section className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-3">
               <h2 className="font-headline text-xl font-semibold text-navy">
-                Eligibility &amp; Key Rules
+                Eligibility Criteria
               </h2>
               {scheme.eligibility ? (
                 <p className="text-sm text-gov-text whitespace-pre-line leading-relaxed">
@@ -298,7 +370,7 @@ export function SchemeDetailClient() {
                 </p>
               ) : (
                 <p className="text-sm text-gov-text">
-                  The supplied dataset does not list structured eligibility rules for this record.
+                  Ask Sahayak on the right or visit the official portal for detailed eligibility rules.
                 </p>
               )}
             </section>
@@ -314,7 +386,7 @@ export function SchemeDetailClient() {
                     Required Documents Checklist
                   </h2>
                   <p className="text-xs text-gov-text mt-0.5">
-                    Check off documents you have and save this checklist to your Profile{isGuest ? " (saved locally in Guest Mode)" : ""}.
+                    Documents saved in your Vault are marked automatically. Save this checklist to track your readiness.
                   </p>
                 </div>
                 {scheme.documents_items.length > 0 && (
@@ -344,7 +416,7 @@ export function SchemeDetailClient() {
                 <div className="flex flex-col gap-2">
                   {scheme.documents_items.map((item, index) => {
                     const inVault = isInVault(item);
-                    const isChecked = Boolean(checked[index]);
+                    const isChecked = Boolean(checked[index]) || inVault;
                     return (
                       <label
                         key={`${item}-${index}`}
@@ -359,11 +431,28 @@ export function SchemeDetailClient() {
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => {
-                              const next = checked.map((value, at) =>
-                                at === index ? !value : value,
+                              const nextChecked = checked.map((v, i) =>
+                                i === index ? !v : v,
                               );
-                              setChecked(next);
-                              void persistChecklistProgress(next);
+                              setChecked(nextChecked);
+                              // Auto-save if checklist already exists in profile
+                              const existing = getChecklists();
+                              if (existing.some((c) => c.schemeSlug === scheme.slug)) {
+                                const updated = existing.map((c) =>
+                                  c.schemeSlug !== scheme.slug
+                                    ? c
+                                    : {
+                                        ...c,
+                                        updatedAt: new Date().toISOString(),
+                                        items: scheme.documents_items.map((lbl, idx) => ({
+                                          label: lbl,
+                                          checked: Boolean(nextChecked[idx] || isInVault(lbl)),
+                                        })),
+                                      },
+                                );
+                                setChecklists(updated);
+                                void syncWorkspaceValue("checklists", updated);
+                              }
                             }}
                             className="w-5 h-5 rounded border-input-border text-gov-primary focus:ring-gov-primary"
                           />
@@ -388,23 +477,50 @@ export function SchemeDetailClient() {
                 </div>
               ) : (
                 <p className="text-sm text-gov-text">
-                  No document requirements are listed for this record in dataset.csv.
+                  No specific document list is provided. Ask Sahayak AI for guidance.
                 </p>
               )}
             </section>
 
-            {/* Application Steps */}
-            <section className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-3">
-              <h2 className="font-headline text-xl font-semibold text-navy">
-                Application Process
-              </h2>
-              {scheme.application ? (
+            {/* Step-by-step Application Guide */}
+            <section className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h2 className="font-headline text-xl font-semibold text-navy">
+                  How to Apply (Step-by-Step)
+                </h2>
+                {officialUrl && (
+                  <a
+                    href={officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold"
+                  >
+                    <span>Apply on Official Website</span>
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      open_in_new
+                    </span>
+                  </a>
+                )}
+              </div>
+
+              {guide?.steps && guide.steps.length > 0 ? (
+                <ol className="flex flex-col gap-2.5 list-decimal list-inside text-sm text-gov-text">
+                  {guide.steps.map((step, idx) => (
+                    <li
+                      key={idx}
+                      className="p-3 rounded bg-gov-light border border-gov-grey text-navy"
+                    >
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              ) : scheme.application ? (
                 <p className="text-sm text-gov-text whitespace-pre-line leading-relaxed">
                   {scheme.application}
                 </p>
               ) : (
                 <p className="text-sm text-gov-text">
-                  The supplied dataset does not include application steps for this record.
+                  Visit your nearest Common Service Centre (CSC) or the official portal to apply.
                 </p>
               )}
             </section>
@@ -412,7 +528,7 @@ export function SchemeDetailClient() {
 
           {/* Right: Sahayak RAG Chatbot Panel (5 cols) */}
           <aside
-            aria-label="Sahayak RAG Assistant"
+            aria-label="Sahayak AI Assistant"
             className="lg:col-span-5 bg-light-surface border border-gov-grey rounded overflow-hidden flex flex-col lg:sticky lg:top-24"
           >
             <div className="bg-gov-sky text-on-gov-sky border-b border-gov-grey px-5 py-4 flex items-center justify-between gap-3">
@@ -424,10 +540,10 @@ export function SchemeDetailClient() {
                 </span>
                 <div>
                   <h2 className="font-headline text-lg font-semibold text-navy leading-tight">
-                    Sahayak RAG Assistant
+                    Sahayak AI Assistant
                   </h2>
                   <p className="text-xs text-navy">
-                    Grounded in this scheme&apos;s dataset record
+                    Ask anything about this scheme (Text or Voice)
                   </p>
                 </div>
               </div>
@@ -435,7 +551,7 @@ export function SchemeDetailClient() {
 
             {/* Chat Messages */}
             <div
-              className="p-4 flex flex-col gap-4 max-h-[460px] min-h-[260px] overflow-y-auto bg-light-surface"
+              className="p-4 flex flex-col gap-4 h-[440px] overflow-y-auto overscroll-contain scroll-smooth bg-light-surface"
               aria-live="polite"
             >
               {messages.length === 0 && (
@@ -443,13 +559,13 @@ export function SchemeDetailClient() {
                   <strong className="text-navy block mb-1">
                     Ask Sahayak about {scheme.name}
                   </strong>
-                  Ask about required documents, eligibility rules, benefits, or application steps. Sahayak cites exact passages from the dataset.
+                  Ask about required documents, eligibility rules, benefits, or application steps—by typing or speaking.
                 </div>
               )}
 
-              {messages.map((msg, idx) => (
+              {messages.map((msg) => (
                 <div
-                  key={`${msg.role}-${idx}`}
+                  key={msg.id}
                   className={
                     msg.role === "citizen"
                       ? "flex justify-end"
@@ -457,43 +573,48 @@ export function SchemeDetailClient() {
                   }
                 >
                   {msg.role === "citizen" ? (
-                    <div className="max-w-[85%] bg-gov-light border border-gov-grey text-navy rounded px-4 py-2.5 text-sm">
+                    <div className="max-w-[85%] bg-gov-primary text-on-gov-primary rounded px-4 py-2.5 text-sm">
                       {msg.text}
                     </div>
                   ) : (
                     <div className="bg-light-surface border border-gov-grey rounded p-4 flex flex-col gap-3">
-                      <p className="text-sm text-gov-text">{msg.text}</p>
-                      <VoiceResponseButton
-                        text={[
-                          msg.text,
-                          ...(msg.citations ?? []).map((citation) => citation.excerpt),
-                        ].join(". ")}
-                      />
-                      {msg.citations?.map((cit, cIdx) => (
-                        <details
-                          key={`${cit.scheme_slug}-${cit.field}-${cIdx}`}
-                          className="bg-gov-light border border-gov-grey rounded p-2.5 text-xs"
-                        >
-                          <summary className="font-semibold text-navy cursor-pointer">
-                            Source: {cit.field} ({cit.source})
-                          </summary>
-                          <blockquote className="mt-2 text-gov-text whitespace-pre-line">
-                            {cit.excerpt}
-                          </blockquote>
-                        </details>
-                      ))}
-                      {msg.checklistItems && msg.checklistItems.length > 0 && (
+                      <FormattedMessage text={msg.text} />
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gov-grey">
                         <button
                           type="button"
-                          onClick={() => void saveChecklist(msg.checklistItems)}
-                          className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-surface border border-gov-primary text-gov-primary hover:bg-gov-light text-xs font-semibold cursor-pointer"
+                          onClick={() => (speaking ? stopSpeaking() : speak(msg.text))}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-gov-grey bg-gov-light hover:border-gov-primary text-xs font-medium text-navy cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-base" aria-hidden="true">
-                            bookmark_add
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            {speaking ? "volume_off" : "volume_up"}
                           </span>
-                          <span>Save this checklist ({msg.checklistItems.length} items)</span>
+                          <span>{speaking ? "Stop" : "Listen"}</span>
                         </button>
-                      )}
+                        <button
+                          type="button"
+                          disabled={msg.saved}
+                          onClick={() => void saveAiReply(msg)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium cursor-pointer ${
+                            msg.saved
+                              ? "bg-success-container text-on-success-container border-light-secondary"
+                              : "bg-light-surface text-gov-primary border-gov-primary hover:bg-gov-light"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            {msg.saved ? "bookmark_added" : "bookmark_add"}
+                          </span>
+                          <span>{msg.saved ? "Saved" : "Save Response"}</span>
+                        </button>
+                        {msg.checklistItems && msg.checklistItems.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void saveChecklist(msg.checklistItems)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-gov-primary text-on-gov-primary text-xs font-semibold cursor-pointer"
+                          >
+                            <span>Save Checklist</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -501,9 +622,10 @@ export function SchemeDetailClient() {
 
               {sending && (
                 <div className="text-xs text-gov-text italic">
-                  Searching scheme record...
+                  Sahayak is thinking...
                 </div>
               )}
+              <div ref={messagesEndRef} />
             </div>
 
             {/* Quick Prompts + Input */}
@@ -514,7 +636,7 @@ export function SchemeDetailClient() {
                   onClick={() => void askQuestionText("What documents are required?")}
                   className="px-3 py-1 rounded bg-light-surface border border-gov-grey text-navy hover:border-gov-primary text-xs font-medium cursor-pointer"
                 >
-                  What documents are required?
+                  Required documents?
                 </button>
                 <button
                   type="button"
@@ -525,14 +647,14 @@ export function SchemeDetailClient() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void askQuestionText("How do I apply?")}
+                  onClick={() => void askQuestionText("How do I apply step by step?")}
                   className="px-3 py-1 rounded bg-light-surface border border-gov-grey text-navy hover:border-gov-primary text-xs font-medium cursor-pointer"
                 >
                   How to apply?
                 </button>
               </div>
 
-              <form onSubmit={handleRagSubmit} className="flex flex-wrap items-center gap-2">
+              <form onSubmit={handleRagSubmit} className="flex items-center gap-2">
                 <label htmlFor="rag-input" className="sr-only">
                   Ask Sahayak a question
                 </label>
@@ -541,10 +663,30 @@ export function SchemeDetailClient() {
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
-                  placeholder="Ask about eligibility or documents..."
-                  className="min-w-[180px] flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                  placeholder="Ask or tap mic to speak..."
+                  className="flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
                 />
-                <VoiceInputButton onTranscript={setQuestion} />
+                <button
+                  type="button"
+                  onClick={() =>
+                    listening
+                      ? stopListening()
+                      : startListening((text) => {
+                          setQuestion(text);
+                          void askQuestionText(text);
+                        })
+                  }
+                  aria-label={listening ? "Stop voice input" : "Speak question"}
+                  className={`w-11 h-11 rounded border flex items-center justify-center shrink-0 cursor-pointer ${
+                    listening
+                      ? "bg-light-error-container border-light-error text-light-error animate-pulse"
+                      : "bg-light-surface border-input-border text-gov-primary hover:bg-gov-light"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                    {listening ? "mic_off" : "mic"}
+                  </span>
+                </button>
                 <button
                   type="submit"
                   disabled={sending || !question.trim()}

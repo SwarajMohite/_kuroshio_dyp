@@ -5,7 +5,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { fetchMeta, fetchSchemes, suggestSchemes } from "../lib/api";
 import { useAuth } from "../lib/auth-context";
-import { EMPTY_SAVED_SCHEMES, SAVED_KEY } from "../lib/storage";
+import { useVoice } from "../lib/use-voice";
+import {
+  DOCUMENTS_KEY,
+  EMPTY_DOCUMENTS,
+  EMPTY_PROFILE,
+  EMPTY_SAVED_SCHEMES,
+  PROFILE_KEY,
+  SAVED_KEY,
+} from "../lib/storage";
 import { useStoredValue } from "../lib/use-stored-value";
 import type {
   Scheme,
@@ -64,7 +72,7 @@ function SchemeCard({
             </Link>
           </h3>
           <p className="text-xs text-gov-text mt-1">
-            {scheme.level} Coverage • {scheme.tags || "Dataset record"}
+            {scheme.level} Scheme {scheme.tags ? `• ${scheme.tags}` : ""}
           </p>
         </div>
 
@@ -82,8 +90,7 @@ function SchemeCard({
         )}
 
         <p className="text-sm text-gov-text line-clamp-3">
-          {scheme.details ||
-            "The supplied dataset has no description for this scheme."}
+          {scheme.details || "Open details to view full eligibility and benefits."}
         </p>
       </div>
 
@@ -109,7 +116,10 @@ function SchemeCard({
 
 export function BrowseClient() {
   const searchParams = useSearchParams();
-  const { language } = useAuth();
+  const { language, isGuest } = useAuth();
+  const { listening, startListening, stopListening } = useVoice();
+  const profile = useStoredValue(PROFILE_KEY, EMPTY_PROFILE);
+  const vaultDocs = useStoredValue(DOCUMENTS_KEY, EMPTY_DOCUMENTS);
   const [meta, setMeta] = useState<SchemeMeta | null>(null);
   const [results, setResults] = useState<SchemeResults>(EMPTY_RESULTS);
   const urlQuery = searchParams.get("q") ?? "";
@@ -185,11 +195,12 @@ export function BrowseClient() {
     setError("");
     try {
       const res = await suggestSchemes({
-        state: location,
+        state: location || (!isGuest ? profile.state : ""),
         category,
-        occupation,
-        income,
+        occupation: occupation || (!isGuest ? profile.occupation : ""),
+        income: income || (!isGuest ? profile.annualIncome : ""),
         query,
+        documents: !isGuest ? vaultDocs.map((d) => d.name) : [],
         limit: 12,
       });
       setSuggestResults(res.items);
@@ -232,7 +243,7 @@ export function BrowseClient() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 flex flex-col gap-8">
           <div className="max-w-[720px] mx-auto text-center flex flex-col items-center gap-4">
             <span className="px-3 py-1 rounded bg-light-surface border border-gov-grey text-navy text-xs font-medium">
-              #GOVERNMENTSCHEMES • #SCHEMESFORYOU • GUEST MODE READY
+              #GOVERNMENTSCHEMES • #SCHEMESFORYOU
             </span>
             <h1 className="font-display text-3xl md:text-4xl font-semibold text-navy text-balance">
               {language === "hi"
@@ -273,7 +284,7 @@ export function BrowseClient() {
                 {meta ? meta.total.toLocaleString("en-IN") : "3,400"}
               </span>
               <span className="text-sm font-medium text-gov-text">
-                Total Dataset Schemes
+                Total Welfare Schemes
               </span>
             </div>
             <div className="bg-light-surface border border-gov-grey rounded p-6 text-center flex flex-col gap-1">
@@ -462,7 +473,7 @@ export function BrowseClient() {
                   Search, fill your details &amp; filter schemes
                 </h2>
                 <p className="text-sm text-gov-text">
-                  Filter all {meta ? meta.total.toLocaleString("en-IN") : "3,400"} schemes from dataset.csv across coverage, state, category, benefit type, and tags.
+                  Filter across Central &amp; State schemes by coverage, state, category, benefit type, or target group.
                 </p>
               </div>
               <button
@@ -480,20 +491,42 @@ export function BrowseClient() {
                   htmlFor="filter-query"
                   className="block text-sm font-semibold text-navy mb-1"
                 >
-                  Keyword
+                  Keyword (or Voice)
                 </label>
-                <input
-                  id="filter-query"
-                  type="text"
-                  value={query}
-                  onChange={(e) => {
-                    setSuggestMode(false);
-                    setQuery(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="e.g. Farmer, Scholarship, ₹6000"
-                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
-                />
+                <div className="relative">
+                  <input
+                    id="filter-query"
+                    type="text"
+                    value={query}
+                    onChange={(e) => {
+                      setSuggestMode(false);
+                      setQuery(e.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="e.g. Farmer, Scholarship, ₹6000"
+                    className="w-full h-11 pl-3 pr-10 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      listening
+                        ? stopListening()
+                        : startListening((text) => {
+                            setSuggestMode(false);
+                            setQuery(text);
+                            setPage(1);
+                          })
+                    }
+                    aria-label={listening ? "Stop voice input" : "Speak keyword"}
+                    className={`absolute right-2.5 top-2.5 cursor-pointer ${
+                      listening ? "text-light-error animate-pulse" : "text-gov-blue hover:text-navy"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                      {listening ? "mic_off" : "mic"}
+                    </span>
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -696,9 +729,9 @@ export function BrowseClient() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-gov-text">
               {suggestMode
-                ? `Showing top ${suggestResults?.length ?? 0} suggested matches from ${meta?.total.toLocaleString("en-IN") ?? "3,400"} schemes`
+                ? `Showing top ${suggestResults?.length ?? 0} matching schemes`
                 : busy
-                  ? "Searching dataset..."
+                  ? "Searching schemes..."
                   : `Showing ${results.items.length} of ${results.total.toLocaleString("en-IN")} matching schemes`}
             </p>
             <Link

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthProvider } from "../lib/auth-context";
 import { AuthModal } from "../components/auth-modal";
+import { GoogleTranslateWidget } from "../components/google-translate";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import { SahayakLauncher } from "../components/sahayak-launcher";
@@ -41,6 +42,9 @@ export default function RootLayout({
           </Suspense>
           <SiteFooter />
           <AuthModal />
+          <Suspense fallback={null}>
+            <GoogleTranslateWidget />
+          </Suspense>
         </AuthProvider>
       </body>
     </html>

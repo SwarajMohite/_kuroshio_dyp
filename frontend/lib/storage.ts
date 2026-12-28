@@ -1,11 +1,13 @@
 export const SAVED_KEY = "sevarth:v1:saved-schemes";
 export const CHECKLIST_KEY = "sevarth:v1:checklists";
+export const SAVED_AI_KEY = "sevarth:v1:saved-ai-responses";
 export const PROFILE_KEY = "sevarth:v1:profile";
 export const DOCUMENTS_KEY = "sevarth:v1:documents";
 export const CLOUD_STATUS_KEY = "sevarth:v1:cloud-status";
 export const EMPTY_SAVED_SCHEMES: string[] = [];
 export const EMPTY_DOCUMENTS: CitizenDocument[] = [];
 export const EMPTY_CHECKLISTS: SavedChecklist[] = [];
+export const EMPTY_SAVED_AI: SavedAiResponse[] = [];
 export const EMPTY_PROFILE: CitizenProfile = {
   name: "",
   state: "",
@@ -50,6 +52,16 @@ export type SavedChecklist = {
   updatedAt: string;
 };
 
+export type SavedAiResponse = {
+  id: string;
+  question: string;
+  answer: string;
+  officialUrl?: string;
+  schemeName?: string;
+  schemeSlug?: string;
+  savedAt: string;
+};
+
 export type CitizenProfile = {
   name: string;
   state: string;
@@ -61,9 +73,7 @@ export type CitizenDocument = {
   id: string;
   name: string;
   status: "Have it" | "Need to get";
-  storagePath?: string;
-  contentType?: string;
-  sizeBytes?: number;
+  summary?: string;
 };
 
 export const getSavedSchemes = () => readValue<string[]>(SAVED_KEY, []);
@@ -71,6 +81,10 @@ export const setSavedSchemes = (value: string[]) => writeValue(SAVED_KEY, value)
 export const getChecklists = () => readValue<SavedChecklist[]>(CHECKLIST_KEY, []);
 export const setChecklists = (value: SavedChecklist[]) =>
   writeValue(CHECKLIST_KEY, value);
+export const getSavedAiResponses = () =>
+  readValue<SavedAiResponse[]>(SAVED_AI_KEY, []);
+export const setSavedAiResponses = (value: SavedAiResponse[]) =>
+  writeValue(SAVED_AI_KEY, value);
 export const getProfile = () =>
   readValue<CitizenProfile>(PROFILE_KEY, {
     name: "",

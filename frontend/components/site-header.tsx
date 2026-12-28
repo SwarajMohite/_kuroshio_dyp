@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { useAuth } from "../lib/auth-context";
+import { SUPPORTED_LANGUAGES, useAuth, type Language } from "../lib/auth-context";
+import { useVoice } from "../lib/use-voice";
 
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isGuest, openAuthModal, signOut, language, toggleLanguage } =
+  const { user, isGuest, openAuthModal, signOut, language, setLanguage } =
     useAuth();
+  const { listening, startListening, stopListening } = useVoice();
   const [searchQuery, setSearchQuery] = useState("");
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -37,13 +39,21 @@ export function SiteHeader() {
             <span className="hidden sm:inline">
               USSD: *99*738# • Helpline: 1800-11-7382
             </span>
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              className="px-2 py-0.5 rounded border border-gov-sky text-on-navy hover:bg-gov-primary text-xs font-medium cursor-pointer"
+            <label htmlFor="lang-select" className="sr-only">
+              Select language
+            </label>
+            <select
+              id="lang-select"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as Language)}
+              className="notranslate px-2 py-1 rounded border border-gov-sky bg-navy text-on-navy text-xs font-medium cursor-pointer focus:outline-none focus:border-gov-teal"
             >
-              {language === "en" ? "EN / हिं" : "हिं / EN"}
-            </button>
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>
@@ -85,9 +95,29 @@ export function SiteHeader() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Enter scheme name to search..."
-                className="w-full h-10 pl-3 pr-10 rounded bg-light-surface border border-input-border text-gov-text placeholder:text-input-border text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                placeholder="Search schemes or speak..."
+                className="w-full h-10 pl-3 pr-16 rounded bg-light-surface border border-input-border text-gov-text placeholder:text-input-border text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
               />
+              <button
+                type="button"
+                onClick={() =>
+                  listening
+                    ? stopListening()
+                    : startListening((text) => {
+                        setSearchQuery(text);
+                        router.push(`/?q=${encodeURIComponent(text)}#scheme-explorer`);
+                      })
+                }
+                aria-label={listening ? "Stop voice search" : "Voice search"}
+                title={listening ? "Listening..." : "Search by voice"}
+                className={`absolute right-9 flex items-center justify-center cursor-pointer ${
+                  listening ? "text-light-error animate-pulse" : "text-gov-blue hover:text-navy"
+                }`}
+              >
+                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                  {listening ? "mic_off" : "mic"}
+                </span>
+              </button>
               <button
                 type="submit"
                 aria-label="Search schemes"

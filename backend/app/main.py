@@ -18,8 +18,26 @@ from pydantic import BaseModel, Field
 
 
 ROOT = Path(__file__).resolve().parents[2]
+BACKEND_ENV = ROOT / "backend" / ".env"
 DEFAULT_DATASET = ROOT / "dataset.csv"
 TEXT_FIELDS = ("details", "benefits", "eligibility", "application", "documents")
+
+
+def _load_backend_env() -> None:
+    if not BACKEND_ENV.is_file():
+        return
+    for line in BACKEND_ENV.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_backend_env()
 INDIAN_STATES = (
     "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
     "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir",
@@ -120,6 +138,7 @@ app.add_middleware(
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     scheme_slug: str | None = None
+    language: str = Field(default="en", max_length=20)
 
 
 class SuggestRequest(BaseModel):
@@ -128,7 +147,14 @@ class SuggestRequest(BaseModel):
     occupation: str = Field(default="", max_length=80)
     income: str = Field(default="", max_length=60)
     query: str = Field(default="", max_length=160)
+    documents: list[str] = Field(default_factory=list)
     limit: int = Field(default=6, ge=1, le=24)
+
+
+class OcrRequest(BaseModel):
+    filename: str = Field(default="document", max_length=160)
+    mime_type: str = Field(default="image/jpeg", max_length=80)
+    data_base64: str = Field(min_length=10, max_length=12_000_000)
 
 
 @app.get("/api/health")
@@ -268,6 +294,16 @@ def suggest_schemes(request: SuggestRequest) -> dict[str, Any]:
             if hits:
                 score += hits * 2
                 reasons.append("Matches search keywords")
+        if request.documents:
+            doc_text = scheme["documents"].casefold()
+            matched_docs = [
+                d.strip()
+                for d in request.documents
+                if len(d.strip()) >= 3 and d.strip().casefold() in doc_text
+            ]
+            if matched_docs:
+                score += len(matched_docs) * 2
+                reasons.append(f"Ready docs: {', '.join(matched_docs[:2])}")
 
         if score > 0:
             scored.append((score, scheme, reasons))
@@ -286,12 +322,170 @@ def suggest_schemes(request: SuggestRequest) -> dict[str, Any]:
     }
 
 
+def _extract_urls(text: str) -> list[str]:
+    urls = re.findall(r"https?://[^\s)\],\"'<>]+", text or "")
+    cleaned: list[str] = []
+    for u in urls:
+        u = u.rstrip(".,;:")
+        if u not in cleaned:
+            cleaned.append(u)
+    return cleaned
+
+
+def _call_gemini(
+    parts: list[dict[str, Any]],
+    system_instruction: str = "",
+    response_mime_type: str = "text/plain",
+) -> str | None:
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key or os.environ.get("SEVARTH_DISABLE_GEMINI") == "1":
+        return None
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"gemini-2.5-flash:generateContent?key={urllib.parse.quote(api_key)}"
+    )
+    body: dict[str, Any] = {
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {
+            "temperature": 0.3,
+            "responseMimeType": response_mime_type,
+        },
+    }
+    if system_instruction:
+        body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+
+    try:
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        candidates = payload.get("candidates") or []
+        if not candidates:
+            return None
+        content_parts = candidates[0].get("content", {}).get("parts") or []
+        texts = [p.get("text", "") for p in content_parts if p.get("text")]
+        return "\n".join(texts).strip() or None
+    except Exception:
+        return None
+
+
+@lru_cache(maxsize=256)
+def _cached_scheme_guide(slug: str) -> dict[str, Any]:
+    scheme = next((s for s in get_schemes() if s["slug"] == slug), None)
+    if not scheme:
+        return {"official_url": "", "steps": [], "summary": ""}
+
+    urls = _extract_urls(
+        " ".join([scheme["application"], scheme["details"], scheme["benefits"]])
+    )
+    raw_steps = [
+        s.strip()
+        for s in re.split(r"(?=Step\s*\d+\s*[:\-]?)", scheme["application"], flags=re.I)
+        if s.strip()
+    ]
+
+    prompt = (
+        f"Scheme Name: {scheme['name']}\n"
+        f"Level: {scheme['level']}\n"
+        f"Category: {', '.join(scheme['categories'])}\n"
+        f"Application Text: {scheme['application'][:1500]}\n"
+        f"Details: {scheme['details'][:800]}\n\n"
+        "Return a JSON object with keys:\n"
+        '- "official_url": string (the official Indian government portal URL if known or present, else "")\n'
+        '- "summary": string (2-sentence citizen-friendly overview)\n'
+        '- "steps": array of 3 to 6 concise, clear step strings for applying\n'
+    )
+    raw_json = _call_gemini(
+        [{"text": prompt}],
+        system_instruction="You are a helpful Indian government scheme guide. Return valid JSON only.",
+        response_mime_type="application/json",
+    )
+    if raw_json:
+        try:
+            parsed = json.loads(raw_json)
+            return {
+                "official_url": parsed.get("official_url") or (urls[0] if urls else ""),
+                "summary": parsed.get("summary") or "",
+                "steps": parsed.get("steps") or raw_steps[:6],
+            }
+        except Exception:
+            pass
+
+    return {
+        "official_url": urls[0] if urls else "",
+        "summary": "",
+        "steps": raw_steps[:6],
+    }
+
+
 @app.get("/api/schemes/{slug}")
 def get_scheme(slug: str) -> dict[str, Any]:
     for scheme in get_schemes():
         if scheme["slug"] == slug:
-            return _public_scheme(scheme)
-    raise HTTPException(status_code=404, detail="Scheme not found in the supplied dataset.")
+            data = _public_scheme(scheme)
+            urls = _extract_urls(
+                " ".join([scheme["application"], scheme["details"], scheme["benefits"]])
+            )
+            data["official_url"] = urls[0] if urls else ""
+            return data
+    raise HTTPException(status_code=404, detail="Scheme not found.")
+
+
+@app.get("/api/schemes/{slug}/guide")
+def get_scheme_guide(slug: str) -> dict[str, Any]:
+    scheme = next((s for s in get_schemes() if s["slug"] == slug), None)
+    if not scheme:
+        raise HTTPException(status_code=404, detail="Scheme not found.")
+    return _cached_scheme_guide(slug)
+
+
+@app.post("/api/ocr")
+def ocr_document(request: OcrRequest) -> dict[str, Any]:
+    b64 = request.data_base64
+    if "," in b64 and b64.startswith("data:"):
+        b64 = b64.split(",", 1)[1]
+
+    prompt = (
+        f"Uploaded filename: {request.filename}\n"
+        "Identify this Indian citizen document and extract non-sensitive eligibility hints "
+        "(do NOT include Aadhaar numbers, bank account numbers, or phone numbers).\n"
+        "Return JSON with keys:\n"
+        '- "document_name": string (e.g. "Aadhaar Card", "Income Certificate", "Caste Certificate", "7/12 Land Extract", "Ration Card", "Bank Passbook", "PAN Card", "Marksheet")\n'
+        '- "summary": string (1 short sentence describing what was detected)\n'
+        '- "extracted_hints": object with optional keys "state", "occupation", "income", "category"\n'
+    )
+    raw = _call_gemini(
+        [
+            {"inlineData": {"mimeType": request.mime_type, "data": b64}},
+            {"text": prompt},
+        ],
+        system_instruction="You are an OCR document classifier for Indian welfare schemes. Never return sensitive ID numbers. Return JSON only.",
+        response_mime_type="application/json",
+    )
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            return {
+                "document_name": parsed.get("document_name") or request.filename,
+                "summary": parsed.get("summary") or "Document scanned successfully.",
+                "extracted_hints": parsed.get("extracted_hints") or {},
+                "ocr_engine": "gemini",
+            }
+        except Exception:
+            pass
+
+    # Graceful filename-based fallback if Gemini OCR is unavailable
+    clean_name = Path(request.filename).stem.replace("_", " ").replace("-", " ").title()
+    return {
+        "document_name": clean_name or "Uploaded Document",
+        "summary": "Added from uploaded file.",
+        "extracted_hints": {},
+        "ocr_engine": "filename",
+    }
 
 
 STOP_WORDS = {
@@ -559,25 +753,86 @@ def chat(request: ChatRequest) -> dict[str, Any]:
 
     all_citations = (fallback_citations[:2] + citations)[:3] if asks_recent else (citations + fallback_citations)[:3]
 
+    # Synthesize a clean, Gemini-style citizen-friendly response using retrieved context
+    context_blocks = "\n\n".join(
+        f"[{c['scheme_name']} — {c['field']}]\n{c['excerpt']}"
+        for c in all_citations
+    )
+    if request.scheme_slug and candidates:
+        s = candidates[0]
+        context_blocks += (
+            f"\n\n[Full Scheme Summary: {s['name']}]\n"
+            f"Benefits: {s['benefits'][:500]}\n"
+            f"Eligibility: {s['eligibility'][:500]}\n"
+            f"Application: {s['application'][:500]}\n"
+            f"Documents: {s['documents'][:500]}"
+        )
+
+    lang_map = {
+        "en": "English",
+        "hi": "Hindi (हिंदी)",
+        "mr": "Marathi (मराठी)",
+        "ta": "Tamil (தமிழ்)",
+        "te": "Telugu (తెలుగు)",
+        "kn": "Kannada (ಕನ್ನಡ)",
+        "bn": "Bengali (বাংলা)",
+        "gu": "Gujarati (ગુજરાતી)",
+        "pa": "Punjabi (ਪੰਜਾਬੀ)",
+        "ml": "Malayalam (മലയാളം)",
+        "or": "Odia (ଓଡ଼ିଆ)",
+    }
+    target_lang = lang_map.get(request.language.lower(), "English")
+
+    gemini_prompt = (
+        f"User Question: {request.message}\n"
+        f"Preferred Response Language: {target_lang}\n\n"
+        f"Retrieved Scheme Context:\n{context_blocks or 'No direct match in local records — use current Indian government scheme knowledge (including 2025-2026 schemes) if known.'}\n\n"
+        "Respond as Sahayak, a warm, super-clear Indian government scheme assistant (like Gemini) for everyday citizens:\n"
+        f"- Write the entire answer in {target_lang} using simple, easy-to-read words.\n"
+        "- Use short bullet points for: Who can apply, What you get, Documents needed, and How to apply.\n"
+        "- Include the official website URL (if known).\n"
+        "- If the user asks about a recent/upcoming 2025-2026 scheme not in the local context, provide accurate up-to-date guidance.\n"
+        "- Do NOT mention 'dataset.csv', 'CSV', or internal database details.\n"
+        "Return valid JSON with keys:\n"
+        '- "answer": string (clean formatted text with short bullet points)\n'
+        '- "official_url": string (official gov.in / nic.in URL if applicable, else "")\n'
+        '- "checklist_items": array of strings (key documents required, if relevant, else [])\n'
+    )
+
+    gemini_raw = _call_gemini(
+        [{"text": gemini_prompt}],
+        system_instruction="You are Sahayak, an expert Indian welfare scheme assistant. Return valid JSON only.",
+        response_mime_type="application/json",
+    )
+
+    if gemini_raw:
+        try:
+            parsed = json.loads(gemini_raw)
+            answer_text = (parsed.get("answer") or "").strip()
+            if answer_text:
+                return {
+                    "answer": answer_text,
+                    "citations": all_citations,
+                    "official_url": parsed.get("official_url") or "",
+                    "checklist_items": parsed.get("checklist_items") or [],
+                }
+        except Exception:
+            pass
+
     if not all_citations:
         answer = (
-            "I couldn't find a matching passage in the supplied scheme dataset or up-to-date fallback. "
-            "Try the scheme name or ask about a specific listed detail. I won't guess."
+            "I couldn't find a matching scheme for that query. "
+            "Try asking with the scheme name, state, or category (e.g. scholarship, farmer, housing)."
         )
     elif fallback_citations and not citations:
         answer = (
-            "This scheme wasn't found in dataset.csv, so Sahayak used the up-to-date scheme fallback. "
-            "Verify current rules on the official portal; this is not an eligibility decision."
-        )
-    elif fallback_citations:
-        answer = (
-            "Here are matching passages from dataset.csv along with up-to-date scheme fallback context. "
-            "These are source excerpts, not an eligibility decision or a guarantee."
+            "Here is the latest available guidance for this scheme. "
+            "Please verify final deadlines and rules on the official portal."
         )
     else:
         answer = (
-            "Here are the closest passages from the supplied dataset. "
-            "These are source excerpts, not an eligibility decision or a guarantee."
+            "Here are the closest scheme details found. "
+            "Review the source excerpts below and confirm on the official portal."
         )
 
-    return {"answer": answer, "citations": all_citations}
+    return {"answer": answer, "citations": all_citations, "official_url": "", "checklist_items": []}

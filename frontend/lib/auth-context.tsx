@@ -13,7 +13,32 @@ import type { Session, User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "./supabase";
 import { restoreWorkspace } from "./supabase-workspace";
 
-export type Language = "en" | "hi";
+export type Language =
+  | "en"
+  | "hi"
+  | "mr"
+  | "ta"
+  | "te"
+  | "kn"
+  | "bn"
+  | "gu"
+  | "pa"
+  | "ml"
+  | "or";
+
+export const SUPPORTED_LANGUAGES: Array<{ code: Language; label: string }> = [
+  { code: "en", label: "English" },
+  { code: "hi", label: "हिंदी (Hindi)" },
+  { code: "mr", label: "मराठी (Marathi)" },
+  { code: "ta", label: "தமிழ் (Tamil)" },
+  { code: "te", label: "తెలుగు (Telugu)" },
+  { code: "kn", label: "ಕನ್ನಡ (Kannada)" },
+  { code: "bn", label: "বাংলা (Bengali)" },
+  { code: "gu", label: "ગુજરાતી (Gujarati)" },
+  { code: "pa", label: "ਪੰਜਾਬੀ (Punjabi)" },
+  { code: "ml", label: "മലയാളം (Malayalam)" },
+  { code: "or", label: "ଓଡ଼ିଆ (Odia)" },
+];
 
 type AuthContextValue = {
   user: User | null;
@@ -32,6 +57,7 @@ type AuthContextValue = {
   ) => Promise<{ error?: string; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   language: Language;
+  setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
   toastMessage: string | null;
   showToast: (message: string) => void;
@@ -39,12 +65,23 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function triggerGoogleTranslate(lang: Language) {
+  if (typeof document === "undefined") return;
+  const value = lang === "en" ? "/en/en" : `/en/${lang}`;
+  document.cookie = `googtrans=${value}; path=/`;
+  const combo = document.querySelector<HTMLSelectElement>(".goog-te-combo");
+  if (combo) {
+    combo.value = lang;
+    combo.dispatchEvent(new Event("change"));
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(() => Boolean(getSupabaseBrowserClient()));
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalReason, setAuthModalReason] = useState("");
-  const [language, setLanguage] = useState<Language>("en");
+  const [language, setLanguageState] = useState<Language>("en");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -102,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       const client = getSupabaseBrowserClient();
-      if (!client) return { error: "Supabase is not configured." };
+      if (!client) return { error: "Sign in is currently unavailable." };
       const { error } = await client.auth.signInWithPassword({ email, password });
       if (error) return { error: error.message };
       setAuthModalOpen(false);
@@ -115,7 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(
     async (email: string, password: string, fullName: string) => {
       const client = getSupabaseBrowserClient();
-      if (!client) return { error: "Supabase is not configured." };
+      if (!client) return { error: "Sign up is currently unavailable." };
       const { data, error } = await client.auth.signUp({
         email,
         password,
@@ -144,17 +181,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     showToast("Signed out. You are now in Guest Mode.");
   }, [showToast]);
 
+  const setLanguage = useCallback(
+    (lang: Language) => {
+      setLanguageState(lang);
+      triggerGoogleTranslate(lang);
+      const found = SUPPORTED_LANGUAGES.find((l) => l.code === lang);
+      showToast(`Language changed to ${found?.label ?? lang}`);
+    },
+    [showToast],
+  );
+
   const toggleLanguage = useCallback(() => {
-    setLanguage((prev) => {
-      const next = prev === "en" ? "hi" : "en";
-      showToast(
-        next === "hi"
-          ? "भाषा हिंदी में बदली गई (शीर्षक और मुख्य पाठ)"
-          : "Language switched to English",
-      );
-      return next;
-    });
-  }, [showToast]);
+    setLanguage(language === "en" ? "hi" : "en");
+  }, [language, setLanguage]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -170,6 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       language,
+      setLanguage,
       toggleLanguage,
       toastMessage,
       showToast,
@@ -185,6 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       language,
+      setLanguage,
       toggleLanguage,
       toastMessage,
       showToast,
