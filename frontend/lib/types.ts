@@ -3,6 +3,7 @@ export type Scheme = {
   name: string;
   level: string;
   category: string;
+  categories: string[];
   tags: string;
   details: string;
   benefits: string;
@@ -23,6 +24,8 @@ export type SchemeMeta = {
   total: number;
   levels: Record<string, number>;
   categories: Array<{ name: string; count: number }>;
+  states?: Array<{ name: string; count: number }>;
+  top_tags?: Array<{ name: string; count: number }>;
   dataset: string;
   coverage_note: string;
 };
@@ -33,4 +36,30 @@ export type ChatCitation = {
   field: string;
   excerpt: string;
   source: string;
+};
+
+export type ChatResponse = {
+  answer: string;
+  citations: ChatCitation[];
+  checklist_items?: string[];
+};
+
+export type SuggestRequest = {
+  state?: string;
+  category?: string;
+  occupation?: string;
+  income?: string;
+  query?: string;
+  limit?: number;
+};
+
+export type SuggestMatch = {
+  scheme: Scheme;
+  score: number;
+  match_reasons: string[];
+};
+
+export type SuggestResponse = {
+  items: SuggestMatch[];
+  total_evaluated: number;
 };

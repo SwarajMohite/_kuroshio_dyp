@@ -3,195 +3,891 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { fetchMeta, fetchSchemes } from "../lib/api";
-import { EMPTY_SAVED_SCHEMES } from "../lib/storage";
+import { fetchMeta, fetchSchemes, suggestSchemes } from "../lib/api";
+import { useAuth } from "../lib/auth-context";
+import { EMPTY_SAVED_SCHEMES, SAVED_KEY } from "../lib/storage";
 import { useStoredValue } from "../lib/use-stored-value";
-import type { Scheme, SchemeMeta, SchemeResults } from "../lib/types";
+import type {
+  Scheme,
+  SchemeMeta,
+  SchemeResults,
+  SuggestMatch,
+} from "../lib/types";
 import { SaveSchemeButton } from "./save-scheme-button";
 
-const EMPTY_RESULTS: SchemeResults = { items: [], total: 0, page: 1, page_size: 18 };
+const EMPTY_RESULTS: SchemeResults = {
+  items: [],
+  total: 0,
+  page: 1,
+  page_size: 18,
+};
 
-function SchemeCard({ scheme }: { scheme: Scheme }) {
+const CATEGORY_ICONS = [
+  "agriculture",
+  "school",
+  "health_and_safety",
+  "storefront",
+  "home",
+  "family_restroom",
+  "diversity_3",
+  "engineering",
+  "payments",
+  "public",
+  "verified",
+  "volunteer_activism",
+];
+
+function SchemeCard({
+  scheme,
+  matchReasons,
+}: {
+  scheme: Scheme;
+  matchReasons?: string[];
+}) {
   return (
-    <article className="scheme-card">
-      <div className="card-topline">
-        <span className="tag">{scheme.category}</span>
-        <SaveSchemeButton slug={scheme.slug} />
+    <article className="h-full bg-light-surface border border-gov-grey rounded p-6 flex flex-col justify-between gap-4 hover:border-gov-primary transition-colors">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="px-2.5 py-1 rounded bg-gov-light border border-gov-grey text-navy text-xs font-medium truncate max-w-[70%]">
+            {scheme.category}
+          </span>
+          <SaveSchemeButton slug={scheme.slug} />
+        </div>
+
+        <div>
+          <h3 className="font-headline text-lg font-semibold text-navy leading-snug">
+            <Link
+              href={`/schemes/${encodeURIComponent(scheme.slug)}`}
+              className="hover:text-gov-primary hover:underline"
+            >
+              {scheme.name}
+            </Link>
+          </h3>
+          <p className="text-xs text-gov-text mt-1">
+            {scheme.level} Coverage • {scheme.tags || "Dataset record"}
+          </p>
+        </div>
+
+        {matchReasons && matchReasons.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {matchReasons.slice(0, 3).map((reason) => (
+              <span
+                key={reason}
+                className="px-2 py-0.5 rounded bg-success-container text-on-success-container text-xs font-medium"
+              >
+                {reason}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <p className="text-sm text-gov-text line-clamp-3">
+          {scheme.details ||
+            "The supplied dataset has no description for this scheme."}
+        </p>
       </div>
-      <h3><Link href={`/schemes/${encodeURIComponent(scheme.slug)}`}>{scheme.name}</Link></h3>
-      <p className="scheme-level">{scheme.level} coverage · supplied dataset</p>
-      <p className="card-description">{scheme.details || "The supplied dataset has no description for this scheme."}</p>
-      <div className="card-bottom">
-        <span>{scheme.benefits ? scheme.benefits.slice(0, 105) : "Benefit details not listed"}</span>
-        <Link className="text-link" href={`/schemes/${encodeURIComponent(scheme.slug)}`}>
-          View details <span aria-hidden="true">→</span>
+
+      <footer className="pt-4 border-t border-gov-grey flex items-center justify-between gap-3">
+        <span className="text-xs font-semibold text-light-secondary line-clamp-2 max-w-[55%]">
+          {scheme.benefits
+            ? scheme.benefits.slice(0, 90)
+            : "Benefit details in record"}
+        </span>
+        <Link
+          href={`/schemes/${encodeURIComponent(scheme.slug)}`}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold shrink-0 transition-colors"
+        >
+          <span>View Details</span>
+          <span className="material-symbols-outlined text-base" aria-hidden="true">
+            arrow_forward
+          </span>
         </Link>
-      </div>
+      </footer>
     </article>
   );
 }
 
 export function BrowseClient() {
   const searchParams = useSearchParams();
+  const { language } = useAuth();
   const [meta, setMeta] = useState<SchemeMeta | null>(null);
   const [results, setResults] = useState<SchemeResults>(EMPTY_RESULTS);
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const urlQuery = searchParams.get("q") ?? "";
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  const [query, setQuery] = useState(urlQuery);
   const [level, setLevel] = useState("");
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
+  const [tag, setTag] = useState("");
+  const [benefit, setBenefit] = useState("");
   const [page, setPage] = useState(1);
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setQuery(urlQuery);
+    setPage(1);
+  }
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
-  const savedSchemes = useStoredValue("sevarth:v1:saved-schemes", EMPTY_SAVED_SCHEMES);
-  const [activeBrowse, setActiveBrowse] = useState<"categories" | "central" | "state">("categories");
+  const [activeBrowse, setActiveBrowse] = useState<
+    "categories" | "states" | "tags"
+  >("categories");
+
+  // Quick Suggest / Eligibility Matcher
+  const [suggestMode, setSuggestMode] = useState(false);
+  const [occupation, setOccupation] = useState("");
+  const [income, setIncome] = useState("");
+  const [suggestResults, setSuggestResults] = useState<SuggestMatch[] | null>(
+    null,
+  );
+  const [suggestBusy, setSuggestBusy] = useState(false);
+
+  const savedSchemes = useStoredValue(SAVED_KEY, EMPTY_SAVED_SCHEMES);
 
   useEffect(() => {
-    fetchMeta().then(setMeta).catch((reason: Error) => setError(reason.message));
+    fetchMeta()
+      .then(setMeta)
+      .catch((reason: Error) => setError(reason.message));
   }, []);
 
   const load = useCallback(async () => {
     setBusy(true);
     setError("");
-    const params = new URLSearchParams({ page: String(page), page_size: "18" });
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: "18",
+    });
     if (query.trim()) params.set("q", query.trim());
     if (level) params.set("level", level);
     if (category) params.set("category", category);
     if (location.trim()) params.set("location", location.trim());
+    if (tag.trim()) params.set("tag", tag.trim());
+    if (benefit.trim()) params.set("benefit", benefit.trim());
+
     try {
       setResults(await fetchSchemes(params));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not load schemes.");
+      setError(
+        reason instanceof Error ? reason.message : "Could not load schemes.",
+      );
     } finally {
       setBusy(false);
     }
-  }, [category, level, location, page, query]);
+  }, [benefit, category, level, location, page, query, tag]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 220);
+    if (suggestMode) return;
+    const timer = window.setTimeout(() => void load(), 200);
     return () => window.clearTimeout(timer);
-  }, [load]);
+  }, [load, suggestMode]);
 
-  const categories = useMemo(() => (meta?.categories ?? []).slice(0, 8), [meta]);
-
-  function selectBrowse(value: "categories" | "central" | "state") {
-    setActiveBrowse(value);
-    setCategory("");
-    setLevel(value === "central" ? "Central" : value === "state" ? "State" : "");
-    setPage(1);
-    document.getElementById("scheme-explorer")?.scrollIntoView({ behavior: "smooth" });
+  async function runSuggest() {
+    setSuggestBusy(true);
+    setError("");
+    try {
+      const res = await suggestSchemes({
+        state: location,
+        category,
+        occupation,
+        income,
+        query,
+        limit: 12,
+      });
+      setSuggestResults(res.items);
+      setSuggestMode(true);
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : "Could not run matcher.",
+      );
+    } finally {
+      setSuggestBusy(false);
+    }
   }
 
-  function clearFilters() {
+  function resetFilters() {
     setQuery("");
     setLevel("");
     setCategory("");
     setLocation("");
+    setTag("");
+    setBenefit("");
+    setOccupation("");
+    setIncome("");
+    setSuggestMode(false);
+    setSuggestResults(null);
     setPage(1);
     window.history.replaceState({}, "", "/");
   }
 
+  const topCategories = useMemo(
+    () => (meta?.categories ?? []).slice(0, 6),
+    [meta],
+  );
+  const topStates = useMemo(() => (meta?.states ?? []).slice(0, 12), [meta]);
+  const topTags = useMemo(() => (meta?.top_tags ?? []).slice(0, 12), [meta]);
+
   return (
-    <main>
-      <section className="hero">
-        <div className="page-width hero-inner">
-          <div className="hero-copy">
-            <span className="eyebrow">PUBLIC BENEFITS, MADE EASIER TO NAVIGATE</span>
-            <h1>Find support that fits <em>your life.</em></h1>
-            <p>Browse central and state scheme records, understand what they say, and keep your next steps in one place.</p>
-            <div className="hero-actions">
-              <a className="button button-primary" href="#scheme-explorer">Explore schemes <span aria-hidden="true">↘</span></a>
-              <a className="button button-quiet" href="#assistant">Ask Sahayak <span aria-hidden="true">✳</span></a>
+    <main className="flex-1 flex flex-col">
+      {/* Hero / Banner (#84C5E2 with #0B2E42 text) */}
+      <section className="bg-gov-sky text-on-gov-sky border-b border-gov-grey">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 flex flex-col gap-8">
+          <div className="max-w-[720px] mx-auto text-center flex flex-col items-center gap-4">
+            <span className="px-3 py-1 rounded bg-light-surface border border-gov-grey text-navy text-xs font-medium">
+              #GOVERNMENTSCHEMES • #SCHEMESFORYOU • GUEST MODE READY
+            </span>
+            <h1 className="font-display text-3xl md:text-4xl font-semibold text-navy text-balance">
+              {language === "hi"
+                ? "एक मंच, सभी सरकारी योजनाएं और सहायता"
+                : "One Platform, Endless Government Benefits"}
+            </h1>
+            <p className="text-base text-navy text-pretty max-w-[720px]">
+              {language === "hi"
+                ? "योजना खोजें, पात्रता जांचें और सहायक AI से दस्तावेज़ों की सूची प्राप्त करें।"
+                : "Search, filter, and check your eligibility across Central and State welfare schemes with Sahayak RAG AI guidance."}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+              <a
+                href="#scheme-explorer"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded bg-gov-primary text-on-gov-primary hover:bg-navy transition-colors font-semibold"
+              >
+                <span>Find Schemes For You</span>
+                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </a>
+              <Link
+                href="/sahayak"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded bg-light-surface border border-gov-primary text-gov-primary hover:bg-gov-light transition-colors font-semibold"
+              >
+                <span className="material-symbols-outlined text-lg text-gov-blue" aria-hidden="true">
+                  auto_awesome
+                </span>
+                <span>Ask Sahayak RAG</span>
+              </Link>
             </div>
-            <div className="hero-note"><span className="status-dot" /> Search is based on the supplied scheme dataset; coverage and freshness vary.</div>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="hero-stamp">A little<br />help goes<br /><b>a long way.</b></div>
-            <div className="hero-sun" />
-            <div className="hero-card hero-card-one"><span>YOUR NEXT STEP</span><strong>Know what to prepare</strong><i>01 / 03</i></div>
-            <div className="hero-card hero-card-two"><span>SEVARTH NOTE</span><strong>Guidance, not a guarantee.</strong><i>✦</i></div>
+
+          {/* 3 Stat Cards (White + #C5C8CF border) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto w-full">
+            <div className="bg-light-surface border border-gov-grey rounded p-6 text-center flex flex-col gap-1">
+              <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
+                {meta ? meta.total.toLocaleString("en-IN") : "3,400"}
+              </span>
+              <span className="text-sm font-medium text-gov-text">
+                Total Dataset Schemes
+              </span>
+            </div>
+            <div className="bg-light-surface border border-gov-grey rounded p-6 text-center flex flex-col gap-1">
+              <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
+                {meta?.levels?.Central
+                  ? meta.levels.Central.toLocaleString("en-IN")
+                  : "541"}
+              </span>
+              <span className="text-sm font-medium text-gov-text">
+                Central Schemes
+              </span>
+            </div>
+            <div className="bg-light-surface border border-gov-grey rounded p-6 text-center flex flex-col gap-1">
+              <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
+                {meta?.levels?.State
+                  ? meta.levels.State.toLocaleString("en-IN")
+                  : "2,859"}
+              </span>
+              <span className="text-sm font-medium text-gov-text">
+                States &amp; UTs Schemes
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="stats-strip page-width" aria-label="Dataset coverage">
-        <div><strong>{meta?.total.toLocaleString("en-IN") ?? "—"}</strong><span>scheme records in the supplied dataset</span></div>
-        <div><strong>{meta?.levels.Central?.toLocaleString("en-IN") ?? "—"}</strong><span>records marked Central</span></div>
-        <div><strong>{meta?.levels.State?.toLocaleString("en-IN") ?? "—"}</strong><span>records marked State</span></div>
-        <p>Counts describe dataset records, not verified active schemes.</p>
-      </section>
-
-      <section className="browse-section page-width">
-        <div className="section-heading">
-          <div><span className="eyebrow">A GOOD PLACE TO START</span><h2>Browse by coverage or category</h2></div>
-          <span className="section-mark" aria-hidden="true">✳</span>
-        </div>
-        <div className="browse-tabs" role="tablist" aria-label="Browse scheme records">
-          <button role="tab" aria-selected={activeBrowse === "categories"} onClick={() => selectBrowse("categories")}>Popular categories</button>
-          <button role="tab" aria-selected={activeBrowse === "central"} onClick={() => selectBrowse("central")}>Central records</button>
-          <button role="tab" aria-selected={activeBrowse === "state"} onClick={() => selectBrowse("state")}>State records</button>
-        </div>
-        {activeBrowse === "categories" ? (
-          <div className="category-grid">
-            {categories.map((item, index) => (
-              <button className="category-tile" key={item.name} onClick={() => { setCategory(item.name); setPage(1); document.getElementById("scheme-explorer")?.scrollIntoView({ behavior: "smooth" }); }}>
-                <span className={`category-icon icon-${index}`} aria-hidden="true">{["✿", "↗", "⌂", "✳", "◎", "◈", "✦", "＋"][index]}</span>
-                <span><strong>{item.name}</strong><small>{item.count.toLocaleString("en-IN")} dataset records</small></span>
-                <span className="tile-arrow" aria-hidden="true">↗</span>
+      {/* Tabbed Browse by Categories / States / Tags (White Section) */}
+      <section aria-labelledby="browse-heading" className="bg-light-surface py-10">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
+          <div className="flex flex-col items-center text-center gap-4">
+            <div
+              className="inline-flex flex-wrap justify-center max-w-full items-center gap-1 p-1 rounded bg-gov-light border border-gov-grey"
+              role="tablist"
+              aria-label="Browse by"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeBrowse === "categories"}
+                onClick={() => setActiveBrowse("categories")}
+                className={`px-4 py-2 rounded text-sm font-medium cursor-pointer ${
+                  activeBrowse === "categories"
+                    ? "bg-gov-primary text-on-gov-primary"
+                    : "text-gov-text hover:bg-light-surface"
+                }`}
+              >
+                Categories
               </button>
-            ))}
-            {!categories.length && <p className="muted">Category data is not available until the API is running.</p>}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeBrowse === "states"}
+                onClick={() => setActiveBrowse("states")}
+                className={`px-4 py-2 rounded text-sm font-medium cursor-pointer ${
+                  activeBrowse === "states"
+                    ? "bg-gov-primary text-on-gov-primary"
+                    : "text-gov-text hover:bg-light-surface"
+                }`}
+              >
+                States / UTs
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeBrowse === "tags"}
+                onClick={() => setActiveBrowse("tags")}
+                className={`px-4 py-2 rounded text-sm font-medium cursor-pointer ${
+                  activeBrowse === "tags"
+                    ? "bg-gov-primary text-on-gov-primary"
+                    : "text-gov-text hover:bg-light-surface"
+                }`}
+              >
+                Target Groups &amp; Tags
+              </button>
+            </div>
+            <h2
+              id="browse-heading"
+              className="font-headline text-2xl md:text-3xl font-semibold text-navy"
+            >
+              {activeBrowse === "categories"
+                ? "Find schemes based on categories"
+                : activeBrowse === "states"
+                  ? "Browse schemes by State / UT mentions"
+                  : "Browse by target group & scheme tags"}
+            </h2>
           </div>
-        ) : (
-          <div className="coverage-callout">
-            <span className="coverage-symbol" aria-hidden="true">{activeBrowse === "central" ? "◎" : "⌂"}</span>
-            <div><strong>{activeBrowse === "central" ? "Schemes marked Central" : "Schemes marked State"}</strong><p>Filter records by the jurisdiction label supplied in the dataset. State names are not a separate structured field in this file.</p></div>
-            <button className="text-link" onClick={() => document.getElementById("scheme-explorer")?.scrollIntoView({ behavior: "smooth" })}>See records →</button>
-          </div>
-        )}
-      </section>
 
-      <section className="explorer-section" id="scheme-explorer">
-        <div className="page-width">
-          <div className="section-heading explorer-heading">
-            <div><span className="eyebrow">SEARCH, THEN CHECK THE SOURCE</span><h2>What are you looking for?</h2><p>Search scheme names and descriptions. Filters reflect the fields present in this dataset.</p></div>
-            <Link href="/profile" className="saved-shortcut">☆ <span>Saved schemes</span> <b>{savedSchemes.length}</b></Link>
-          </div>
-          <div className="filter-panel">
-            <label className="filter-search"><span aria-hidden="true">⌕</span><span className="sr-only">Search keyword</span><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Try a benefit, need, or scheme name" /></label>
-            <label><span>Coverage</span><select value={level} onChange={(event) => { setLevel(event.target.value); setPage(1); }}><option value="">All coverage</option><option value="Central">Central</option><option value="State">State</option></select></label>
-            <label><span>Category</span><select value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}><option value="">All categories</option>{meta?.categories.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}</select></label>
-            <label><span>State / location keyword</span><input value={location} onChange={(event) => { setLocation(event.target.value); setPage(1); }} placeholder="Search source text" /></label>
-            <button className="reset-button" onClick={clearFilters}>Reset</button>
-          </div>
-          <div className="results-bar"><p>{busy ? "Searching…" : `Showing ${results.items.length} of ${results.total.toLocaleString("en-IN")} matching records`}</p><span>Results are not eligibility decisions</span></div>
-          {error ? (
-            <div className="notice notice-error"><strong>Could not load scheme records.</strong><p>{error}</p><p>Start the FastAPI backend on port 8000, then refresh this page.</p></div>
-          ) : busy && !results.items.length ? (
-            <div className="loading-grid">{Array.from({ length: 6 }, (_, i) => <div className="skeleton" key={i} />)}</div>
-          ) : results.items.length ? (
-            <div className="scheme-grid">{results.items.map((scheme) => <SchemeCard scheme={scheme} key={scheme.slug} />)}</div>
-          ) : (
-            <div className="empty-state"><span aria-hidden="true">⌕</span><h3>No matching records</h3><p>Try a broader keyword or reset some filters.</p><button className="button button-outline" onClick={clearFilters}>Clear filters</button></div>
+          {activeBrowse === "categories" && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+              {topCategories.map((item, idx) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => {
+                    setSuggestMode(false);
+                    setCategory(item.name);
+                    setPage(1);
+                    document
+                      .getElementById("scheme-explorer")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="bg-light-surface border border-gov-grey hover:border-gov-primary rounded p-4 flex flex-col items-center text-center gap-2 transition-colors cursor-pointer"
+                >
+                  <span className="w-12 h-12 rounded bg-gov-light text-gov-blue flex items-center justify-center">
+                    <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                      {CATEGORY_ICONS[idx % CATEGORY_ICONS.length]}
+                    </span>
+                  </span>
+                  <span className="text-xs font-medium text-light-secondary">
+                    {item.count.toLocaleString("en-IN")} Schemes
+                  </span>
+                  <span className="font-semibold text-sm text-navy line-clamp-2">
+                    {item.name}
+                  </span>
+                </button>
+              ))}
+            </div>
           )}
-          {results.total > results.page_size && (
-            <div className="pagination">
-              <button className="button button-outline" disabled={page <= 1 || busy} onClick={() => setPage((value) => value - 1)}>← Previous</button>
-              <span>Page {page} of {Math.ceil(results.total / results.page_size)}</span>
-              <button className="button button-outline" disabled={page >= Math.ceil(results.total / results.page_size) || busy} onClick={() => setPage((value) => value + 1)}>Next →</button>
+
+          {activeBrowse === "states" && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {topStates.map((st) => (
+                <button
+                  key={st.name}
+                  type="button"
+                  onClick={() => {
+                    setSuggestMode(false);
+                    setLocation(st.name);
+                    setPage(1);
+                    document
+                      .getElementById("scheme-explorer")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="p-4 rounded bg-light-surface border border-gov-grey hover:border-gov-primary text-left flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <span className="font-semibold text-navy">{st.name}</span>
+                  <span className="text-xs font-medium text-light-secondary">
+                    {st.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {activeBrowse === "tags" && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {topTags.map((t) => (
+                <button
+                  key={t.name}
+                  type="button"
+                  onClick={() => {
+                    setSuggestMode(false);
+                    setTag(t.name);
+                    setPage(1);
+                    document
+                      .getElementById("scheme-explorer")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="p-4 rounded bg-light-surface border border-gov-grey hover:border-gov-primary text-left flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <span className="font-semibold text-navy">{t.name}</span>
+                  <span className="text-xs font-medium text-light-secondary">
+                    {t.count}
+                  </span>
+                </button>
+              ))}
             </div>
           )}
         </div>
       </section>
 
-      <section className="how-section page-width" id="assistant">
-        <div className="how-intro"><span className="eyebrow">FROM DISCOVERY TO NEXT STEPS</span><h2>Understand first.<br /><em>Prepare with care.</em></h2><p>Sahayak finds relevant passages in the supplied dataset and shows where they came from. It does not decide eligibility or replace official guidance.</p><Link className="text-link" href={results.items[0] ? `/schemes/${encodeURIComponent(results.items[0].slug)}` : "/profile"}>Explore a scheme with Sahayak →</Link></div>
-        <div className="how-steps">
-          <div><span>01</span><strong>Find a scheme</strong><p>Search by need, category, or coverage label.</p></div>
-          <div><span>02</span><strong>Check the details</strong><p>Review the source text and note what is missing.</p></div>
-          <div><span>03</span><strong>Save your next steps</strong><p>Keep schemes and checklists in this browser profile.</p></div>
+      {/* Search, Fill & Filter Explorer (Alternate #EDEEF0 Section) */}
+      <section
+        id="scheme-explorer"
+        aria-labelledby="explorer-heading"
+        className="bg-gov-light border-y border-gov-grey py-10"
+      >
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
+          <div className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2
+                  id="explorer-heading"
+                  className="font-headline text-2xl font-semibold text-navy"
+                >
+                  Search, fill your details &amp; filter schemes
+                </h2>
+                <p className="text-sm text-gov-text">
+                  Filter all {meta ? meta.total.toLocaleString("en-IN") : "3,400"} schemes from dataset.csv across coverage, state, category, benefit type, and tags.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="self-start sm:self-auto text-sm font-medium text-gov-primary hover:underline cursor-pointer"
+              >
+                Reset all filters
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label
+                  htmlFor="filter-query"
+                  className="block text-sm font-semibold text-navy mb-1"
+                >
+                  Keyword
+                </label>
+                <input
+                  id="filter-query"
+                  type="text"
+                  value={query}
+                  onChange={(e) => {
+                    setSuggestMode(false);
+                    setQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="e.g. Farmer, Scholarship, ₹6000"
+                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-level"
+                  className="block text-sm font-semibold text-navy mb-1"
+                >
+                  Coverage Level
+                </label>
+                <select
+                  id="filter-level"
+                  value={level}
+                  onChange={(e) => {
+                    setSuggestMode(false);
+                    setLevel(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                >
+                  <option value="">All Levels (Central &amp; State)</option>
+                  <option value="Central">Central</option>
+                  <option value="State">State / UT</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-state"
+                  className="block text-sm font-semibold text-navy mb-1"
+                >
+                  State / UT
+                </label>
+                <select
+                  id="filter-state"
+                  value={location}
+                  onChange={(e) => {
+                    setSuggestMode(false);
+                    setLocation(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                >
+                  <option value="">All States &amp; UTs</option>
+                  {(meta?.states ?? []).map((st) => (
+                    <option key={st.name} value={st.name}>
+                      {st.name} ({st.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-category"
+                  className="block text-sm font-semibold text-navy mb-1"
+                >
+                  Category
+                </label>
+                <select
+                  id="filter-category"
+                  value={category}
+                  onChange={(e) => {
+                    setSuggestMode(false);
+                    setCategory(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                >
+                  <option value="">All Categories</option>
+                  {(meta?.categories ?? []).map((cat) => (
+                    <option key={cat.name} value={cat.name}>
+                      {cat.name} ({cat.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-benefit"
+                  className="block text-sm font-semibold text-navy mb-1"
+                >
+                  Benefit Type
+                </label>
+                <select
+                  id="filter-benefit"
+                  value={benefit}
+                  onChange={(e) => {
+                    setSuggestMode(false);
+                    setBenefit(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                >
+                  <option value="">Any Benefit</option>
+                  <option value="scholarship">Scholarship / Stipend</option>
+                  <option value="loan">Loan / Credit</option>
+                  <option value="pension">Pension</option>
+                  <option value="insurance">Insurance</option>
+                  <option value="subsidy">Subsidy / Grant</option>
+                  <option value="financial assistance">Financial Assistance</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-tag"
+                  className="block text-sm font-semibold text-navy mb-1"
+                >
+                  Target Group / Tag
+                </label>
+                <select
+                  id="filter-tag"
+                  value={tag}
+                  onChange={(e) => {
+                    setSuggestMode(false);
+                    setTag(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                >
+                  <option value="">All Tags</option>
+                  {(meta?.top_tags ?? []).map((t) => (
+                    <option key={t.name} value={t.name}>
+                      {t.name} ({t.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Quick Eligibility / Scheme Suggester Bar */}
+            <div className="pt-4 border-t border-gov-grey flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                <div>
+                  <label
+                    htmlFor="suggest-occupation"
+                    className="block text-xs font-semibold text-navy mb-1"
+                  >
+                    Occupation / Role (for Smart Suggest)
+                  </label>
+                  <input
+                    id="suggest-occupation"
+                    type="text"
+                    value={occupation}
+                    onChange={(e) => setOccupation(e.target.value)}
+                    placeholder="e.g. Farmer, Student, Fisherman, Women"
+                    className="w-full h-10 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="suggest-income"
+                    className="block text-xs font-semibold text-navy mb-1"
+                  >
+                    Income Tier
+                  </label>
+                  <select
+                    id="suggest-income"
+                    value={income}
+                    onChange={(e) => setIncome(e.target.value)}
+                    className="w-full h-10 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                  >
+                    <option value="">Any Income</option>
+                    <option value="low">Low Income / BPL / EWS</option>
+                    <option value="2,00,000">Under ₹2 Lakh</option>
+                    <option value="5,00,000">Under ₹5 Lakh</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void runSuggest()}
+                  disabled={suggestBusy}
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded bg-navy text-on-navy hover:bg-gov-primary text-sm font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                    auto_awesome
+                  </span>
+                  <span>{suggestBusy ? "Matching..." : "Suggest Matching Schemes"}</span>
+                </button>
+                {suggestMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSuggestMode(false);
+                      setSuggestResults(null);
+                    }}
+                    className="h-10 px-3 rounded border border-gov-grey bg-light-surface text-gov-text text-sm hover:bg-gov-light cursor-pointer"
+                  >
+                    Back to All
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Live Results Count */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-gov-text">
+              {suggestMode
+                ? `Showing top ${suggestResults?.length ?? 0} suggested matches from ${meta?.total.toLocaleString("en-IN") ?? "3,400"} schemes`
+                : busy
+                  ? "Searching dataset..."
+                  : `Showing ${results.items.length} of ${results.total.toLocaleString("en-IN")} matching schemes`}
+            </p>
+            <Link
+              href="/profile#saved"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-gov-primary hover:underline"
+            >
+              <span className="material-symbols-outlined text-lg text-gov-blue" aria-hidden="true">
+                bookmark
+              </span>
+              <span>Saved ({savedSchemes.length})</span>
+            </Link>
+          </div>
+
+          {/* Error or Results Grid */}
+          {error ? (
+            <div className="bg-light-error-container border border-light-error rounded p-6 text-light-on-error-container">
+              <strong className="block font-semibold">
+                Could not load scheme records
+              </strong>
+              <p className="text-sm mt-1">
+                {error}. Ensure the FastAPI backend is running on port 8000.
+              </p>
+            </div>
+          ) : suggestMode ? (
+            suggestResults && suggestResults.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+                {suggestResults.map((match) => (
+                  <SchemeCard
+                    key={match.scheme.slug}
+                    scheme={match.scheme}
+                    matchReasons={match.match_reasons}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="bg-light-surface border border-gov-grey rounded p-8 text-center text-gov-text">
+                No strong matches found for those attributes. Try broadening your occupation or state filter.
+              </div>
+            )
+          ) : busy && !results.items.length ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {Array.from({ length: 6 }, (_, i) => (
+                <div
+                  key={i}
+                  className="h-64 bg-light-surface border border-gov-grey rounded animate-pulse"
+                />
+              ))}
+            </div>
+          ) : results.items.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+                {results.items.map((scheme) => (
+                  <SchemeCard key={scheme.slug} scheme={scheme} />
+                ))}
+              </div>
+
+              {results.total > results.page_size && (
+                <div className="flex items-center justify-center gap-4 pt-4">
+                  <button
+                    type="button"
+                    disabled={page <= 1 || busy}
+                    onClick={() => setPage((p) => p - 1)}
+                    className="px-4 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light disabled:opacity-50 text-sm font-semibold cursor-pointer"
+                  >
+                    ← Previous
+                  </button>
+                  <span className="text-sm font-medium text-navy">
+                    Page {page} of {Math.ceil(results.total / results.page_size)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={
+                      page >= Math.ceil(results.total / results.page_size) ||
+                      busy
+                    }
+                    onClick={() => setPage((p) => p + 1)}
+                    className="px-4 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light disabled:opacity-50 text-sm font-semibold cursor-pointer"
+                  >
+                    Next →
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="bg-light-surface border border-gov-grey rounded p-8 text-center flex flex-col items-center gap-3">
+              <p className="text-gov-text">
+                No schemes matched your filters. Try resetting filters or asking Sahayak AI.
+              </p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="px-4 py-2 rounded bg-gov-primary text-on-gov-primary text-sm font-semibold cursor-pointer"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
         </div>
       </section>
-      <footer className="site-footer"><div className="page-width"><strong>Sevarth</strong><span>Guidance only. Verify scheme details with the official department before applying.</span><Link href="/profile">Open your profile →</Link></div></footer>
+
+      {/* How It Works (White Section) */}
+      <section aria-labelledby="how-heading" className="bg-light-surface py-10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6 text-center">
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-gov-text">How it works</span>
+            <h2
+              id="how-heading"
+              className="font-headline text-2xl md:text-3xl font-semibold text-navy"
+            >
+              Easy steps to apply for Government Schemes
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col items-center gap-2">
+              <span className="w-12 h-12 rounded bg-gov-light text-gov-blue flex items-center justify-center">
+                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                  edit_note
+                </span>
+              </span>
+              <h3 className="font-semibold text-lg text-navy">1. Filter or Match</h3>
+              <p className="text-sm text-gov-text">
+                Filter by state, category, benefit, or use Smart Suggest in Guest Mode.
+              </p>
+            </div>
+            <div className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col items-center gap-2">
+              <span className="w-12 h-12 rounded bg-gov-light text-gov-blue flex items-center justify-center">
+                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                  manage_search
+                </span>
+              </span>
+              <h3 className="font-semibold text-lg text-navy">2. Ask Sahayak RAG</h3>
+              <p className="text-sm text-gov-text">
+                Get cited passages from the scheme record and a document checklist.
+              </p>
+            </div>
+            <div className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col items-center gap-2">
+              <span className="w-12 h-12 rounded bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                  task_alt
+                </span>
+              </span>
+              <h3 className="font-semibold text-lg text-navy">3. Save &amp; Track</h3>
+              <p className="text-sm text-gov-text">
+                Save checklists locally as a guest, or sign in to sync your Document Vault.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ Accordion (Alternate #EDEEF0 Section) */}
+      <section
+        aria-labelledby="faq-heading"
+        className="bg-gov-light border-t border-gov-grey py-10"
+      >
+        <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-gov-text">
+              Frequently Asked Questions
+            </span>
+            <h2
+              id="faq-heading"
+              className="font-headline text-2xl md:text-3xl font-semibold text-navy"
+            >
+              Quick answers for citizens
+            </h2>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <details className="bg-light-surface border border-gov-grey rounded p-4">
+              <summary className="font-semibold text-navy cursor-pointer">
+                What can I do in Guest Mode without creating an account?
+              </summary>
+              <p className="mt-2 text-sm text-gov-text">
+                In Guest Mode you can search and filter all 3,400+ schemes, use the Smart Suggest matcher, ask the Sahayak RAG chatbot questions with source citations, and save schemes and document checklists in your browser.
+              </p>
+            </details>
+            <details className="bg-light-surface border border-gov-grey rounded p-4">
+              <summary className="font-semibold text-navy cursor-pointer">
+                When do I need to sign in or create an account?
+              </summary>
+              <p className="mt-2 text-sm text-gov-text">
+                To add personal profile details and store your Document Vault securely in Supabase across sessions, create a free account or sign in from the Profile page or header.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

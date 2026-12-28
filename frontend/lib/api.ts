@@ -1,4 +1,11 @@
-import type { ChatCitation, Scheme, SchemeMeta, SchemeResults } from "./types";
+import type {
+  ChatResponse,
+  Scheme,
+  SchemeMeta,
+  SchemeResults,
+  SuggestRequest,
+  SuggestResponse,
+} from "./types";
 
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000"
@@ -31,8 +38,15 @@ export function fetchScheme(slug: string) {
 }
 
 export function askAssistant(message: string, schemeSlug?: string) {
-  return request<{ answer: string; citations: ChatCitation[] }>("/api/chat", {
+  return request<ChatResponse>("/api/chat", {
     method: "POST",
     body: JSON.stringify({ message, scheme_slug: schemeSlug }),
+  });
+}
+
+export function suggestSchemes(payload: SuggestRequest) {
+  return request<SuggestResponse>("/api/suggest", {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 }
