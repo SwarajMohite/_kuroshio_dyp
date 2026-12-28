@@ -23,6 +23,11 @@ import {
 import type { Scheme, SuggestMatch } from "../lib/types";
 import { useStoredValue } from "../lib/use-stored-value";
 import { syncWorkspaceValue } from "../lib/supabase-workspace";
+import {
+  getDocumentDownloadUrl,
+  removeDocumentFile,
+  uploadDocumentFile,
+} from "../lib/supabase-documents";
 
 export function ProfileClient() {
   const { user, isGuest, openAuthModal, signOut, showToast } = useAuth();
@@ -41,6 +46,9 @@ export function ProfileClient() {
   const [documentName, setDocumentName] = useState("");
   const [documentStatus, setDocumentStatus] =
     useState<CitizenDocument["status"]>("Have it");
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [uploadConsent, setUploadConsent] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (isGuest) return;
@@ -102,16 +110,62 @@ export function ProfileClient() {
       openAuthModal("Sign in or create an account to add documents to your Vault.");
       return;
     }
-    const name = documentName.trim();
+    const name = documentName.trim() || documentFile?.name || "";
     if (!name) return;
-    const next: CitizenDocument[] = [
-      { id: crypto.randomUUID(), name, status: documentStatus },
-      ...documents,
-    ];
-    setDocuments(next);
-    setDocumentName("");
-    const result = await syncWorkspaceValue("documents", next);
-    showToast(result.synced ? `${name} added to your Document Vault!` : result.message);
+    if (documentFile && !uploadConsent) {
+      showToast("Confirm the upload notice before sending this file to Supabase.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const uploaded = documentFile
+        ? await uploadDocumentFile(documentFile)
+        : undefined;
+      const next: CitizenDocument[] = [
+        {
+          id: crypto.randomUUID(),
+          name,
+          status: documentStatus,
+          ...uploaded,
+        },
+        ...documents,
+      ];
+      if (documentFile) {
+        if (!uploaded) {
+          throw new Error("The selected file could not be prepared for upload.");
+        }
+        const result = await syncWorkspaceValue("documents", next);
+        if (!result.synced) {
+          try {
+            await removeDocumentFile(uploaded.storagePath);
+          } catch (cleanupError) {
+            const detail = cleanupError instanceof Error
+              ? cleanupError.message
+              : "The uploaded file could not be removed.";
+            showToast(`${result.message} Cleanup also failed: ${detail}`);
+            return;
+          }
+          showToast(result.message);
+          return;
+        }
+        setDocuments(next);
+        showToast(`${name} uploaded to your private Supabase vault.`);
+      } else {
+        setDocuments(next);
+        const result = await syncWorkspaceValue("documents", next);
+        showToast(result.synced ? `${name} added to your Document Vault!` : result.message);
+      }
+      setDocumentName("");
+      setDocumentFile(null);
+      setUploadConsent(false);
+      const fileInput = document.getElementById("vault-file") as HTMLInputElement | null;
+      if (fileInput) fileInput.value = "";
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not add this document.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function toggleDocumentStatus(id: string) {
@@ -130,10 +184,43 @@ export function ProfileClient() {
 
   async function removeDocument(id: string) {
     if (isGuest) return;
+    const target = documents.find((doc) => doc.id === id);
     const next = documents.filter((doc) => doc.id !== id);
-    setDocuments(next);
     const result = await syncWorkspaceValue("documents", next);
-    showToast(result.synced ? "Document removed." : result.message);
+    if (!result.synced) {
+      showToast(result.message);
+      return;
+    }
+    setDocuments(next);
+    if (target?.storagePath) {
+      try {
+        await removeDocumentFile(target.storagePath);
+      } catch (error) {
+        const detail = error instanceof Error
+          ? error.message
+          : "Could not delete the stored file.";
+        const rollback = await syncWorkspaceValue("documents", documents);
+        if (rollback.synced) {
+          setDocuments(documents);
+          showToast(`${detail} The document record was restored.`);
+        } else {
+          showToast(
+            `${detail} The account record was removed, but the file may remain in private storage. ${rollback.message}`,
+          );
+        }
+        return;
+      }
+    }
+    showToast("Document removed.");
+  }
+
+  async function openDocument(storagePath: string) {
+    try {
+      const signedUrl = await getDocumentDownloadUrl(storagePath);
+      window.open(signedUrl, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not open this document.");
+    }
   }
 
   async function updateChecklistItem(slug: string, index: number) {
@@ -380,7 +467,7 @@ export function ProfileClient() {
                   My Documents Vault
                 </h2>
                 <p className="text-xs text-gov-text mt-0.5">
-                  Track which documents you have ready across schemes (no sensitive files uploaded).
+                  Upload demo-safe files to your private Supabase vault and track document readiness across schemes.
                 </p>
               </div>
 
@@ -436,16 +523,50 @@ export function ProfileClient() {
                       <option value="Have it">Have it</option>
                       <option value="Need to get">Need to get</option>
                     </select>
+                    <label className="flex min-h-10 items-center rounded border border-input-border bg-light-surface px-3 text-xs text-gov-text">
+                      <span className="sr-only">Choose a PDF, JPG, or PNG file</span>
+                      <input
+                        id="vault-file"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0] ?? null;
+                          setDocumentFile(file);
+                          setUploadConsent(false);
+                          if (file && !documentName.trim()) {
+                            setDocumentName(file.name.replace(/\.[^.]+$/, ""));
+                          }
+                        }}
+                        className="max-w-48 text-[10px]"
+                      />
+                    </label>
                     <button
                       type="submit"
-                      className="inline-flex items-center justify-center gap-1 h-10 px-4 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
+                      disabled={uploading}
+                      className="inline-flex items-center justify-center gap-1 h-10 px-4 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer disabled:opacity-60"
                     >
                       <span className="material-symbols-outlined text-base" aria-hidden="true">
-                        add
+                        {uploading ? "hourglass_top" : documentFile ? "upload_file" : "add"}
                       </span>
-                      <span>Add Document</span>
+                      <span>{uploading ? "Uploading…" : documentFile ? "Upload" : "Add record"}</span>
                     </button>
                   </form>
+                  {documentFile && (
+                    <label className="flex items-start gap-2 rounded border border-warning-container bg-warning-container/40 p-3 text-xs text-on-warning-container">
+                      <input
+                        type="checkbox"
+                        checked={uploadConsent}
+                        onChange={(event) => setUploadConsent(event.target.checked)}
+                        className="mt-0.5"
+                      />
+                      <span>
+                        I confirm this is a synthetic or redacted test file and consent to upload it to my private Supabase vault. Do not upload Aadhaar, bank, or unredacted personal documents in this demo.
+                      </span>
+                    </label>
+                  )}
+                  <p className="text-[11px] text-gov-text">
+                    Only PDF, JPG, or PNG up to 8 MB. Files go to private Supabase Storage; their metadata is saved in your Supabase account. Use synthetic or redacted test documents only.
+                  </p>
 
                   {documents.length === 0 ? (
                     <p className="text-sm text-gov-text py-2">
@@ -464,9 +585,23 @@ export function ProfileClient() {
                             </span>
                             <span className="font-medium text-sm text-navy">
                               {doc.name}
+                              <small className="block text-[10px] text-gov-text">
+                                {doc.storagePath ? "Private file uploaded" : "Document record only"}
+                              </small>
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
+                            {doc.storagePath && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (doc.storagePath) void openDocument(doc.storagePath);
+                                }}
+                                className="text-xs font-semibold text-gov-primary hover:underline"
+                              >
+                                Open
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => void toggleDocumentStatus(doc.id)}

@@ -16,6 +16,7 @@ import { useStoredValue } from "../lib/use-stored-value";
 import type { ChatCitation, Scheme } from "../lib/types";
 import { syncWorkspaceValue } from "../lib/supabase-workspace";
 import { SaveSchemeButton } from "./save-scheme-button";
+import { VoiceInputButton, VoiceResponseButton } from "./voice-controls";
 
 type Message = {
   role: "assistant" | "citizen";
@@ -106,6 +107,25 @@ export function SchemeDetailClient() {
         ? "Checklist saved and synced to your Supabase profile!"
         : "Checklist saved to your browser (Guest Mode)!",
     );
+  }
+
+  async function persistChecklistProgress(nextChecked: boolean[]) {
+    if (!scheme || !scheme.documents_items.length) return;
+    const item: SavedChecklist = {
+      schemeSlug: scheme.slug,
+      schemeName: scheme.name,
+      items: scheme.documents_items.map((label, index) => ({
+        label,
+        checked: Boolean(nextChecked[index]),
+      })),
+      updatedAt: new Date().toISOString(),
+    };
+    const current = getChecklists().filter(
+      (entry) => entry.schemeSlug !== scheme.slug,
+    );
+    const next = [item, ...current];
+    setChecklists(next);
+    await syncWorkspaceValue("checklists", next);
   }
 
   async function askQuestionText(raw: string) {
@@ -338,11 +358,13 @@ export function SchemeDetailClient() {
                           <input
                             type="checkbox"
                             checked={isChecked}
-                            onChange={() =>
-                              setChecked((curr) =>
-                                curr.map((v, i) => (i === index ? !v : v)),
-                              )
-                            }
+                            onChange={() => {
+                              const next = checked.map((value, at) =>
+                                at === index ? !value : value,
+                              );
+                              setChecked(next);
+                              void persistChecklistProgress(next);
+                            }}
                             className="w-5 h-5 rounded border-input-border text-gov-primary focus:ring-gov-primary"
                           />
                           <span className="text-sm font-medium text-navy">
@@ -441,6 +463,12 @@ export function SchemeDetailClient() {
                   ) : (
                     <div className="bg-light-surface border border-gov-grey rounded p-4 flex flex-col gap-3">
                       <p className="text-sm text-gov-text">{msg.text}</p>
+                      <VoiceResponseButton
+                        text={[
+                          msg.text,
+                          ...(msg.citations ?? []).map((citation) => citation.excerpt),
+                        ].join(". ")}
+                      />
                       {msg.citations?.map((cit, cIdx) => (
                         <details
                           key={`${cit.scheme_slug}-${cit.field}-${cIdx}`}
@@ -504,7 +532,7 @@ export function SchemeDetailClient() {
                 </button>
               </div>
 
-              <form onSubmit={handleRagSubmit} className="flex items-center gap-2">
+              <form onSubmit={handleRagSubmit} className="flex flex-wrap items-center gap-2">
                 <label htmlFor="rag-input" className="sr-only">
                   Ask Sahayak a question
                 </label>
@@ -514,8 +542,9 @@ export function SchemeDetailClient() {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask about eligibility or documents..."
-                  className="flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                  className="min-w-[180px] flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
                 />
+                <VoiceInputButton onTranscript={setQuestion} />
                 <button
                   type="submit"
                   disabled={sending || !question.trim()}

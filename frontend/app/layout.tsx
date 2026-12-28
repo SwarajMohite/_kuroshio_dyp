@@ -4,6 +4,7 @@ import { AuthProvider } from "../lib/auth-context";
 import { AuthModal } from "../components/auth-modal";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
+import { SahayakLauncher } from "../components/sahayak-launcher";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -35,6 +36,9 @@ export default function RootLayout({
             <SiteHeader />
           </Suspense>
           <div className="flex-1 flex flex-col">{children}</div>
+          <Suspense fallback={null}>
+            <SahayakLauncher />
+          </Suspense>
           <SiteFooter />
           <AuthModal />
         </AuthProvider>

@@ -61,6 +61,9 @@ export type CitizenDocument = {
   id: string;
   name: string;
   status: "Have it" | "Need to get";
+  storagePath?: string;
+  contentType?: string;
+  sizeBytes?: number;
 };
 
 export const getSavedSchemes = () => readValue<string[]>(SAVED_KEY, []);

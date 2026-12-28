@@ -15,9 +15,9 @@ $python = Join-Path $env:LOCALAPPDATA 'Sevarth\.venv\Scripts\python.exe'
 npm.cmd run dev --prefix frontend
 ```
 
-The frontend's ignored `frontend/.env.local` can contain `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The public anon key is used only by the browser Supabase client. When anonymous Auth is enabled, saved profile fields, document names, scheme IDs, and checklists are mirrored into the signed-in user's `user_metadata`; no SQL migration or custom table is required. If Supabase Auth is unavailable, the UI reports that data remains browser-local.
+The frontend's ignored `frontend/.env.local` contains `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and optionally `NEXT_PUBLIC_SUPABASE_DOCUMENTS_BUCKET` (defaults to `citizen-documents`). The anon key is a public client key; never put a service-role key in frontend code. Saved profile fields, document metadata, scheme IDs, and checklists are mirrored into the signed-in user's Supabase Auth `user_metadata`, stored in Supabase Postgres. No custom SQL file or table is created.
 
-No document file is uploaded or stored. Do not enter real sensitive citizen information in this prototype.
+Document binaries use a **private Supabase Storage bucket**, not a database column. In the Supabase dashboard, create a private `citizen-documents` bucket and add authenticated-user policies limited to paths whose first folder is that user's ID; allow only required upload, read, and delete actions. Do not enable public access. Until the bucket and policies exist, uploads will fail visibly; metadata-only document records still work. The prototype requires explicit consent and limits uploads to demo-safe/redacted files. Do not upload real Aadhaar, bank, or other sensitive citizen documents.
 
 ## Data and assistant boundaries
 

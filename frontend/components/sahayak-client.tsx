@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { askAssistant, suggestSchemes } from "../lib/api";
 import type { ChatCitation, SuggestMatch } from "../lib/types";
 import { SaveSchemeButton } from "./save-scheme-button";
+import { VoiceInputButton, VoiceResponseButton } from "./voice-controls";
 
 type Message = {
   role: "assistant" | "citizen";
@@ -133,6 +134,12 @@ export function SahayakClient() {
                   ) : (
                     <div className="bg-light-surface border border-gov-grey rounded p-4 flex flex-col gap-3">
                       <p className="text-sm text-gov-text">{msg.text}</p>
+                      <VoiceResponseButton
+                        text={[
+                          msg.text,
+                          ...(msg.citations ?? []).map((citation) => citation.excerpt),
+                        ].join(". ")}
+                      />
                       {msg.citations?.map((cit, cIdx) => {
                         const isFallback = cit.source_type === "up_to_date_fallback";
                         return (
@@ -203,14 +210,15 @@ export function SahayakClient() {
                   </button>
                 ))}
               </div>
-              <form onSubmit={handleSubmit} className="flex gap-2">
+              <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask Sahayak about any welfare scheme..."
-                  className="flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                  className="min-w-[180px] flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                 />
+                <VoiceInputButton onTranscript={setQuestion} />
                 <button
                   type="submit"
                   disabled={sending || !question.trim()}

@@ -62,7 +62,7 @@ def test_unknown_scheme_and_empty_question_are_rejected() -> None:
 def test_assistant_does_not_fill_in_missing_document_requirements() -> None:
     response = client.post(
         "/api/chat",
-        json={"message": "What documents are required?", "scheme_slug": "astpss"},
+        json={"message": "What documents are required?", "scheme_slug": "aa"},
     )
 
     assert response.status_code == 200
