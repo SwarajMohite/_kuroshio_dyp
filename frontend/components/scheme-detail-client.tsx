@@ -130,11 +130,7 @@ export function SchemeDetailClient() {
     const next = [item, ...current];
     setChecklists(next);
     const res = await syncWorkspaceValue("checklists", next);
-    showToast(
-      res.synced
-        ? "Checklist saved and synced to your account!"
-        : "Checklist saved! Track it in your Profile.",
-    );
+    showToast(res.message);
   }
 
   async function saveAiReply(msg: Message) {
@@ -154,8 +150,8 @@ export function SchemeDetailClient() {
     setMessages((prev) =>
       prev.map((m) => (m.id === msg.id ? { ...m, saved: true } : m)),
     );
-    await syncWorkspaceValue("savedResponses", next);
-    showToast("AI response saved to your Profile!");
+    const result = await syncWorkspaceValue("savedResponses", next);
+    showToast(result.message);
   }
 
   async function askQuestionText(raw: string) {
@@ -451,7 +447,13 @@ export function SchemeDetailClient() {
                                       },
                                 );
                                 setChecklists(updated);
-                                void syncWorkspaceValue("checklists", updated);
+                                void syncWorkspaceValue("checklists", updated).then(
+                                  (result) => {
+                                    if (result.persistence !== "database") {
+                                      showToast(result.message);
+                                    }
+                                  },
+                                );
                               }
                             }}
                             className="w-5 h-5 rounded border-input-border text-gov-primary focus:ring-gov-primary"

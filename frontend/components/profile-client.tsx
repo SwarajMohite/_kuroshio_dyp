@@ -26,6 +26,11 @@ import type { Scheme, SuggestMatch } from "../lib/types";
 import { useStoredValue } from "../lib/use-stored-value";
 import { useVoice } from "../lib/use-voice";
 import { syncWorkspaceValue } from "../lib/supabase-workspace";
+import {
+  getDocumentDownloadUrl,
+  removeDocumentFile,
+  uploadDocumentFile,
+} from "../lib/supabase-documents";
 
 export function ProfileClient() {
   const { user, isGuest, openAuthModal, signOut, showToast } = useAuth();
@@ -42,6 +47,7 @@ export function ProfileClient() {
   const [documentName, setDocumentName] = useState("");
   const [documentStatus, setDocumentStatus] =
     useState<CitizenDocument["status"]>("Have it");
+  const [documentUploadConsent, setDocumentUploadConsent] = useState(false);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [smsBusy, setSmsBusy] = useState(false);
   const hasSavedPhone = Boolean(!isGuest && profile.phone && profile.phone.trim().length >= 10);
@@ -139,7 +145,7 @@ export function ProfileClient() {
     setDocuments(next);
     setDocumentName("");
     const result = await syncWorkspaceValue("documents", next);
-    showToast(result.synced ? `${name} added to your Document Vault!` : result.message);
+    showToast(result.message);
   }
 
   async function handleOcrUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -150,34 +156,91 @@ export function ProfileClient() {
       openAuthModal("Sign in or create an account to scan and save documents.");
       return;
     }
+    if (!documentUploadConsent) {
+      showToast("Confirm the private-storage and OCR notice before uploading.");
+      return;
+    }
 
     setOcrBusy(true);
+    let storagePath: string | undefined;
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(new Error("Could not read file."));
-        reader.readAsDataURL(file);
-      });
+      const storedFile = await uploadDocumentFile(file);
+      storagePath = storedFile.storagePath;
+      const documentId = crypto.randomUUID();
+      const uploadedDocument: CitizenDocument = {
+        id: documentId,
+        name: file.name,
+        status: "Have it",
+        summary: "File uploaded securely to your private vault.",
+        storagePath: storedFile.storagePath,
+        contentType: storedFile.contentType,
+        sizeBytes: storedFile.sizeBytes,
+        consentedAt: new Date().toISOString(),
+      };
+      const uploadedDocuments = [uploadedDocument, ...documents];
+      setDocuments(uploadedDocuments);
+      const initialSync = await syncWorkspaceValue("documents", uploadedDocuments);
+      if (!initialSync.synced) {
+        setDocuments(documents);
+        try {
+          await removeDocumentFile(storedFile.storagePath);
+        } catch (cleanupError) {
+          showToast(
+            `${initialSync.message} The uploaded file could not be removed: ${
+              cleanupError instanceof Error ? cleanupError.message : "unknown storage error"
+            }`,
+          );
+          return;
+        }
+        showToast(initialSync.message);
+        return;
+      }
 
-      const res = await scanDocumentOcr({
-        filename: file.name,
-        mime_type: file.type || "image/jpeg",
-        data_base64: dataUrl,
-      });
+      let res: Awaited<ReturnType<typeof scanDocumentOcr>>;
+      try {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Could not read file."));
+          reader.readAsDataURL(file);
+        });
 
-      const nextDocs: CitizenDocument[] = [
-        {
-          id: crypto.randomUUID(),
-          name: res.document_name,
-          status: "Have it",
-          summary: res.summary,
-        },
-        ...documents,
-      ];
+        res = await scanDocumentOcr({
+          filename: file.name,
+          mime_type: file.type,
+          data_base64: dataUrl,
+        });
+      } catch (error) {
+        const ocrFailedDocument: CitizenDocument = {
+          ...uploadedDocument,
+          summary: "Uploaded securely; OCR did not complete.",
+        };
+        const ocrFailedDocuments = [ocrFailedDocument, ...documents];
+        setDocuments(ocrFailedDocuments);
+        const fallbackSync = await syncWorkspaceValue("documents", ocrFailedDocuments);
+        showToast(
+          `The file is saved in your private vault, but OCR could not complete: ${
+            error instanceof Error ? error.message : "Unknown OCR error."
+          } ${fallbackSync.message}`,
+        );
+        return;
+      }
+
+      const scannedDocument: CitizenDocument = {
+        ...uploadedDocument,
+        name: res.document_name,
+        summary: res.summary,
+      };
+      const nextDocs = [scannedDocument, ...documents];
       setDocuments(nextDocs);
-      await syncWorkspaceValue("documents", nextDocs);
-
+      const documentSync = await syncWorkspaceValue("documents", nextDocs);
+      if (!documentSync.synced) {
+        setDocuments(uploadedDocuments);
+        showToast(
+          `The file is saved in your private vault, but OCR details could not sync: ${documentSync.message}`,
+        );
+        return;
+      }
       // Enrich blank profile fields if OCR detected non-sensitive hints
       const hints = res.extracted_hints || {};
       if (
@@ -192,11 +255,27 @@ export function ProfileClient() {
           annualIncome: profile.annualIncome || hints.income || "",
         };
         setProfile(updatedProfile);
-        await syncWorkspaceValue("profile", updatedProfile);
+        const profileSync = await syncWorkspaceValue("profile", updatedProfile);
+        if (profileSync.persistence !== "database") {
+          showToast(profileSync.message);
+          return;
+        }
       }
 
-      showToast(`OCR detected: ${res.document_name} — added to your Vault!`);
+      showToast(
+        documentSync.persistence === "database"
+          ? `OCR detected: ${res.document_name}. ${documentSync.message}`
+          : documentSync.message,
+      );
     } catch (err) {
+      if (storagePath) {
+        showToast(
+          `The file was uploaded, but its details could not be saved: ${
+            err instanceof Error ? err.message : "Unknown error."
+          }`,
+        );
+        return;
+      }
       showToast(
         err instanceof Error ? err.message : "Could not scan document.",
       );
@@ -216,15 +295,58 @@ export function ProfileClient() {
         : doc,
     );
     setDocuments(next);
-    await syncWorkspaceValue("documents", next);
+    const result = await syncWorkspaceValue("documents", next);
+    if (result.persistence !== "database") showToast(result.message);
   }
 
   async function removeDocument(id: string) {
     if (isGuest) return;
+    const removedDocument = documents.find((doc) => doc.id === id);
+    if (!removedDocument) return;
     const next = documents.filter((doc) => doc.id !== id);
     setDocuments(next);
     const result = await syncWorkspaceValue("documents", next);
-    showToast(result.synced ? "Document removed." : result.message);
+    if (!result.synced) {
+      setDocuments(documents);
+      showToast(result.message);
+      return;
+    }
+
+    if (removedDocument.storagePath) {
+      try {
+        await removeDocumentFile(removedDocument.storagePath);
+      } catch (error) {
+        setDocuments(documents);
+        const rollback = await syncWorkspaceValue("documents", documents);
+        showToast(
+          rollback.synced
+            ? `Could not delete the stored file; the vault item was restored. ${
+                error instanceof Error ? error.message : "Unknown storage error."
+              } ${rollback.message}`
+            : `Could not delete the stored file or restore its vault entry. ${rollback.message}`,
+        );
+        return;
+      }
+    }
+    showToast(result.message);
+  }
+
+  async function openStoredDocument(storagePath: string) {
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) {
+      showToast("Allow pop-ups to open this private document.");
+      return;
+    }
+    tab.opener = null;
+    try {
+      const url = await getDocumentDownloadUrl(storagePath);
+      tab.location.replace(url);
+    } catch (error) {
+      tab.close();
+      showToast(
+        error instanceof Error ? error.message : "Could not open the stored document.",
+      );
+    }
   }
 
   async function updateChecklistItem(slug: string, index: number) {
@@ -240,21 +362,22 @@ export function ProfileClient() {
           },
     );
     setChecklists(next);
-    await syncWorkspaceValue("checklists", next);
+    const result = await syncWorkspaceValue("checklists", next);
+    if (result.persistence !== "database") showToast(result.message);
   }
 
   async function removeSavedScheme(slug: string) {
     const next = savedSlugs.filter((s) => s !== slug);
     setSavedSchemes(next);
-    showToast("Removed from Saved Schemes.");
-    await syncWorkspaceValue("savedSchemes", next);
+    const result = await syncWorkspaceValue("savedSchemes", next);
+    showToast(result.message);
   }
 
   async function removeSavedAi(id: string) {
     const next = savedAi.filter((item) => item.id !== id);
     setSavedAiResponses(next);
-    showToast("Removed saved response.");
-    await syncWorkspaceValue("savedResponses", next);
+    const result = await syncWorkspaceValue("savedResponses", next);
+    showToast(result.message);
   }
 
   const displayName =
@@ -505,8 +628,8 @@ export function ProfileClient() {
                     <span>{ocrBusy ? "Scanning..." : "Scan Document (OCR)"}</span>
                     <input
                       type="file"
-                      accept="image/*,.pdf"
-                      disabled={ocrBusy}
+                      accept="image/jpeg,image/png,application/pdf"
+                      disabled={ocrBusy || !documentUploadConsent}
                       onChange={(e) => void handleOcrUpload(e)}
                       className="sr-only"
                     />
@@ -543,6 +666,22 @@ export function ProfileClient() {
                 </div>
               ) : (
                 <>
+                  <label className="flex items-start gap-2 rounded border border-gov-grey bg-gov-light p-3 text-xs text-gov-text">
+                    <input
+                      type="checkbox"
+                      checked={documentUploadConsent}
+                      onChange={(event) =>
+                        setDocumentUploadConsent(event.target.checked)
+                      }
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                    />
+                    <span>
+                      I agree to store this file in my private Supabase vault and send it
+                      to the configured OCR service. Use demo or redacted documents only;
+                      do not upload real Aadhaar, bank, or other sensitive records.
+                      PDF, JPG, and PNG files up to 8 MB are supported.
+                    </span>
+                  </label>
                   <label                   className="p-3 sm:p-4 rounded border-2 border-dashed border-gov-primary bg-gov-sky/15 hover:bg-gov-sky/25 flex items-center justify-between gap-3 sm:gap-4 cursor-pointer transition-colors">
                     <div className="flex items-center gap-3">
                       <span className="w-10 h-10 rounded bg-gov-primary text-on-gov-primary flex items-center justify-center shrink-0">
@@ -563,8 +702,8 @@ export function ProfileClient() {
                     </div>
                     <input
                       type="file"
-                      accept="image/*,.pdf"
-                      disabled={ocrBusy}
+                      accept="image/jpeg,image/png,application/pdf"
+                      disabled={ocrBusy || !documentUploadConsent}
                       onChange={(e) => void handleOcrUpload(e)}
                       className="sr-only"
                     />
@@ -631,6 +770,22 @@ export function ProfileClient() {
                             </div>
                           </div>
                           <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:shrink-0">
+                            {doc.storagePath && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (doc.storagePath) {
+                                    void openStoredDocument(doc.storagePath);
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium text-gov-primary hover:bg-gov-light"
+                              >
+                                <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                                  open_in_new
+                                </span>
+                                Open
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => void toggleDocumentStatus(doc.id)}

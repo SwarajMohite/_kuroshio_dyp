@@ -4,36 +4,96 @@ import { FormEvent, useState } from "react";
 import { useAuth } from "../lib/auth-context";
 
 export function AuthModal() {
-  const { authModalOpen, authModalReason, closeAuthModal, signIn, signUp } =
-    useAuth();
+  const {
+    authModalOpen,
+    authModalReason,
+    closeAuthModal,
+    signIn,
+    signUp,
+    resendSignupConfirmation,
+  } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState("");
   const [info, setInfo] = useState("");
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   if (!authModalOpen) return null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setErrorCode("");
     setInfo("");
+    setConfirmationPending(false);
     setBusy(true);
     try {
       if (mode === "signin") {
         const res = await signIn(email.trim(), password);
-        if (res.error) setError(res.error);
+        if (res.error) {
+          setError(res.error);
+          setErrorCode(res.code ?? "");
+          if (
+            res.code === "email_not_confirmed" ||
+            /email not confirmed/i.test(res.error)
+          ) {
+            setConfirmationPending(true);
+            setInfo(
+              "This account exists but Supabase has not confirmed its email. Resend the link below; email delivery depends on the project's SMTP settings.",
+            );
+          } else if (res.code === "invalid_credentials") {
+            setInfo(
+              "Supabase rejected this email/password pair. If the account was just created, confirm its email first. Passwords are securely hashed and cannot be read back from the database.",
+            );
+          }
+        }
       } else {
         const res = await signUp(email.trim(), password, fullName.trim());
-        if (res.error) setError(res.error);
+        if (res.error) {
+          setError(res.error);
+          setErrorCode(res.code ?? "");
+        }
         else if (res.needsEmailConfirmation) {
+          setConfirmationPending(true);
           setInfo(
-            "Verification email sent. Confirm your email address, then sign in.",
+            "Supabase created the account but requires email confirmation before password sign-in. If the message does not arrive, the project's Auth SMTP settings must be configured.",
           );
         }
       }
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not contact Supabase Auth. Check your connection and try again.",
+      );
+      setErrorCode("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResendConfirmation() {
+    setError("");
+    setErrorCode("");
+    setBusy(true);
+    try {
+      const result = await resendSignupConfirmation(email);
+      if (result.error) setError(result.error);
+      else {
+        setInfo(
+          "Supabase accepted the resend request. Check your inbox and spam; delivery still depends on the project's Auth SMTP settings.",
+        );
+      }
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not request another confirmation email.",
+      );
     } finally {
       setBusy(false);
     }
@@ -78,7 +138,9 @@ export function AuthModal() {
               onClick={() => {
                 setMode("signin");
                 setError("");
+                setErrorCode("");
                 setInfo("");
+                setConfirmationPending(false);
               }}
               className={`py-2 rounded text-sm font-semibold transition-colors ${
                 mode === "signin"
@@ -93,7 +155,9 @@ export function AuthModal() {
               onClick={() => {
                 setMode("signup");
                 setError("");
+                setErrorCode("");
                 setInfo("");
+                setConfirmationPending(false);
               }}
               className={`py-2 rounded text-sm font-semibold transition-colors ${
                 mode === "signup"
@@ -108,12 +172,25 @@ export function AuthModal() {
           {error && (
             <div className="p-3 rounded bg-light-error-container text-light-on-error-container text-sm font-medium">
               {error}
+              {errorCode && (
+                <span className="mt-1 block text-xs">Supabase code: {errorCode}</span>
+              )}
             </div>
           )}
           {info && (
             <div className="p-3 rounded bg-success-container text-on-success-container text-sm font-medium">
               {info}
             </div>
+          )}
+          {confirmationPending && (
+            <button
+              type="button"
+              onClick={() => void handleResendConfirmation()}
+              disabled={busy || !email.trim()}
+              className="min-h-11 rounded border border-gov-primary px-4 py-2 text-sm font-semibold text-gov-primary hover:bg-gov-light disabled:opacity-60"
+            >
+              Resend confirmation email
+            </button>
           )}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">

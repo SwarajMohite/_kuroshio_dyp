@@ -27,10 +27,8 @@ export function SaveSchemeButton({
       ? current.filter((item) => item !== slug)
       : [...current, slug];
     setSavedSchemes(next);
-    showToast(
-      saved ? "Removed from Saved Schemes." : "Scheme saved to your list!",
-    );
-    await syncWorkspaceValue("savedSchemes", next);
+    const result = await syncWorkspaceValue("savedSchemes", next);
+    showToast(result.message);
   }
 
   return (

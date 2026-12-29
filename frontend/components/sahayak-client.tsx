@@ -116,11 +116,7 @@ export function SahayakClient() {
       prev.map((m) => (m.id === msg.id ? { ...m, saved: true } : m)),
     );
     const res = await syncWorkspaceValue("savedResponses", next);
-    showToast(
-      res.synced
-        ? "Response saved to your account!"
-        : "Response saved! View it anytime in your Profile.",
-    );
+    showToast(res.message);
   }
 
   async function handleSuggest(e: FormEvent<HTMLFormElement>) {

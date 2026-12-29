@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "./supabase";
-import { restoreWorkspace } from "./supabase-workspace";
+import { clearAccountWorkspace, restoreWorkspace } from "./supabase-workspace";
 
 export type Language =
   | "en"
@@ -49,12 +49,16 @@ type AuthContextValue = {
   authModalReason: string;
   openAuthModal: (reason?: string) => void;
   closeAuthModal: () => void;
-  signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signIn: (
+    email: string,
+    password: string,
+  ) => Promise<{ error?: string; code?: string }>;
   signUp: (
     email: string,
     password: string,
     fullName: string,
-  ) => Promise<{ error?: string; needsEmailConfirmation?: boolean }>;
+  ) => Promise<{ error?: string; code?: string; needsEmailConfirmation?: boolean }>;
+  resendSignupConfirmation: (email: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   language: Language;
   setLanguage: (lang: Language) => void;
@@ -103,20 +107,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     client.auth
       .getSession()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!active) return;
+        if (error) showToast(`Could not check your sign-in session: ${error.message}`);
         setSession(data.session ?? null);
         setLoading(false);
-        void restoreWorkspace();
       })
-      .catch(() => {
-        if (active) setLoading(false);
+      .catch((reason: unknown) => {
+        if (active) {
+          setLoading(false);
+          showToast(
+            reason instanceof Error
+              ? `Could not contact Supabase Auth: ${reason.message}`
+              : "Could not contact Supabase Auth. Check your connection and try again.",
+          );
+        }
       });
 
     const { data: subscription } = client.auth.onAuthStateChange(
-      (_event, nextSession) => {
+      (event, nextSession) => {
         setSession(nextSession ?? null);
-        void restoreWorkspace();
+        if (event === "SIGNED_OUT") {
+          clearAccountWorkspace();
+          return;
+        }
+        if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+          window.setTimeout(() => void restoreWorkspace(), 0);
+        }
       },
     );
 
@@ -124,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       subscription.subscription.unsubscribe();
     };
-  }, []);
+  }, [showToast]);
 
   const openAuthModal = useCallback((reason = "") => {
     setAuthModalReason(reason);
@@ -141,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const client = getSupabaseBrowserClient();
       if (!client) return { error: "Sign in is currently unavailable." };
       const { error } = await client.auth.signInWithPassword({ email, password });
-      if (error) return { error: error.message };
+      if (error) return { error: error.message, code: error.code };
       setAuthModalOpen(false);
       showToast("Signed in! Your profile and saved items are synced.");
       return {};
@@ -162,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         },
       });
-      if (error) return { error: error.message };
+      if (error) return { error: error.message, code: error.code };
       if (!data.session) {
         showToast("Account created! Please check your email to confirm.");
         return { needsEmailConfirmation: true };
@@ -174,11 +191,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
+  const resendSignupConfirmation = useCallback(async (email: string) => {
+    const client = getSupabaseBrowserClient();
+    if (!client) return { error: "Email confirmation is currently unavailable." };
+    const { error } = await client.auth.resend({
+      type: "signup",
+      email: email.trim(),
+    });
+    return error ? { error: error.message } : {};
+  }, []);
+
   const signOut = useCallback(async () => {
     const client = getSupabaseBrowserClient();
     if (!client) return;
-    await client.auth.signOut();
-    showToast("Signed out. You are now in Guest Mode.");
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) {
+        showToast(`Could not sign out: ${error.message}`);
+        return;
+      }
+      showToast("Signed out. You are now in Guest Mode.");
+    } catch (reason) {
+      showToast(
+        reason instanceof Error
+          ? `Could not sign out: ${reason.message}`
+          : "Could not sign out. Check your connection and try again.",
+      );
+    }
   }, [showToast]);
 
   const setLanguage = useCallback(
@@ -207,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       closeAuthModal,
       signIn,
       signUp,
+      resendSignupConfirmation,
       signOut,
       language,
       setLanguage,
@@ -223,6 +263,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       closeAuthModal,
       signIn,
       signUp,
+      resendSignupConfirmation,
       signOut,
       language,
       setLanguage,
