@@ -2,17 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  clarifyEligibility,
   evaluateEligibility,
   fetchEligibilityQuestions,
   fetchPersonas,
 } from "../lib/api";
 import type {
   CitizenProfileInput,
+  ClarificationAnswer,
+  ConflictHistoryEntry,
   EligibilityQuestion,
   EligibilityResponse,
   FieldConflict,
   Persona,
   PersonaScalar,
+  ResolvedConflictInput,
 } from "../lib/types";
 import { CheckResults } from "./check-results";
 
@@ -62,6 +66,13 @@ export function CheckClient() {
   const [evaluating, setEvaluating] = useState(false);
   const [evalError, setEvalError] = useState("");
   const [results, setResults] = useState<EligibilityResponse | null>(null);
+
+  // Module 5 Clarification state
+  const [clarifyOpen, setClarifyOpen] = useState(false);
+  const [clarifyFocusFields, setClarifyFocusFields] = useState<string[]>([]);
+  const [clarifyError, setClarifyError] = useState("");
+  const [conflictHistory, setConflictHistory] = useState<ConflictHistoryEntry[]>([]);
+  const [resolvedFieldsBanner, setResolvedFieldsBanner] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -306,17 +317,77 @@ export function CheckClient() {
     }
   }
 
-  function handleCompleteMissing(fields: string[]) {
-    setHighlightedFields(fields);
-    setResults(null);
-    const firstQuestion = questions.find((q) => fields.includes(q.field));
-    setStep(firstQuestion ? firstQuestion.step : 6);
+  async function handleSubmitClarifications(
+    answers: ClarificationAnswer[],
+    resolvedConflicts: ResolvedConflictInput[],
+  ) {
+    setEvaluating(true);
+    setClarifyError("");
+    try {
+      const cleanedProfile: CitizenProfileInput = { ...profile };
+      if (cleanedProfile.full_name !== undefined && !cleanedProfile.full_name.trim()) {
+        delete cleanedProfile.full_name;
+      }
+
+      const res = await clarifyEligibility({
+        profile: cleanedProfile,
+        unknown_fields: unknownFields,
+        conflicting_fields: conflicts,
+        answers,
+        resolved_conflicts: resolvedConflicts,
+      });
+
+      setProfile({
+        ...(res.updated_profile as CitizenProfileInput),
+        ...(cleanedProfile.full_name ? { full_name: cleanedProfile.full_name } : {}),
+      });
+      setUnknownFields(res.unknown_fields);
+      setConflictHistory(res.conflict_history);
+      setConflicts((prev) =>
+        prev.map((c) => {
+          const hist = res.conflict_history.find((h) => h.field === c.field);
+          if (!hist) return c;
+          return {
+            ...c,
+            entries: hist.entries,
+            resolved: hist.resolved,
+            resolved_value: hist.resolved_value,
+            resolved_at: hist.resolved_at,
+            resolution_source: hist.resolution_source,
+          };
+        }),
+      );
+      setResolvedFieldsBanner(res.resolved_fields);
+      setResults(res.evaluation);
+      if (res.remaining_question_count === 0) {
+        setClarifyOpen(false);
+      }
+    } catch (err) {
+      setClarifyError(
+        err instanceof Error
+          ? err.message
+          : "Could not apply clarifications.",
+      );
+    } finally {
+      setEvaluating(false);
+    }
+  }
+
+  function handleOpenClarify(fields: string[]) {
+    setClarifyFocusFields(fields);
+    setClarifyError("");
+    setClarifyOpen(true);
   }
 
   function handleStartOver() {
     setProfile({});
     setUnknownFields([]);
     setConflicts([]);
+    setConflictHistory([]);
+    setResolvedFieldsBanner([]);
+    setClarifyOpen(false);
+    setClarifyFocusFields([]);
+    setClarifyError("");
     setHighlightedFields([]);
     setSelectedPersonaId("");
     setResults(null);
@@ -331,7 +402,7 @@ export function CheckClient() {
     <main className="flex-1 bg-gov-light py-6 sm:py-8">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
         {/* Hero Header */}
-        <section className="rounded border border-gov-grey bg-gov-sky text-on-gov-sky p-5 sm:p-6 flex flex-col gap-2">
+        <section className="no-print rounded border border-gov-grey bg-gov-sky text-on-gov-sky p-5 sm:p-6 flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-2xl text-navy" aria-hidden="true">
@@ -364,7 +435,7 @@ export function CheckClient() {
         {demoPanelOpen && (
           <section
             aria-label="Demo Persona Loader"
-            className="rounded border border-gov-grey bg-light-surface p-4 flex flex-col gap-3"
+            className="no-print rounded border border-gov-grey bg-light-surface p-4 flex flex-col gap-3"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -422,13 +493,31 @@ export function CheckClient() {
         ) : results ? (
           <CheckResults
             response={results}
+            profile={profile}
+            questions={questions}
+            conflicts={conflicts}
+            conflictHistory={conflictHistory}
+            resolvedFieldsBanner={resolvedFieldsBanner}
+            clarifyOpen={clarifyOpen}
+            clarifyFocusFields={clarifyFocusFields}
+            clarifyError={clarifyError}
+            personaDocuments={activePersona?.documents_held ?? []}
             busy={evaluating}
             onEditAnswers={() => {
               setResults(null);
               setStep(1);
             }}
-            onCompleteFields={handleCompleteMissing}
-            onResolveConflict={resolveConflict}
+            onOpenClarify={handleOpenClarify}
+            onCloseClarify={() => setClarifyOpen(false)}
+            onSubmitClarifications={(answers, resolved) =>
+              void handleSubmitClarifications(answers, resolved)
+            }
+            onResolveConflict={(field, val) =>
+              void handleSubmitClarifications(
+                [],
+                [{ field, selected_value: val, resolution_source: "Citizen Confirmation" }],
+              )
+            }
             onStartOver={handleStartOver}
           />
         ) : (
