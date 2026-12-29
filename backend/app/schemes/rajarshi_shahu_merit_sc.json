@@ -1,0 +1,126 @@
+{
+  "id": "rajarshi_shahu_merit_sc",
+  "name": "Rajarshi Chhatrapati Shahu Maharaj Merit Scholarship (SC)",
+  "level": "State",
+  "state": "Maharashtra",
+  "source_url": "https://mahadbt.maharashtra.gov.in/",
+  "additional_source_urls": [
+    "https://www.myscheme.gov.in/schemes/rcsmms",
+    "https://www.maharashtra.gov.in/"
+  ],
+  "effective_from": "2003-06-11",
+  "effective_from_note": "Notified via Maharashtra Social Justice & Special Assistance Dept GR No. EBC-2003/Pr.No.115/Mavak-2 dated 11 June 2003.",
+  "checked_on": "2026-12-29",
+  "catalog_slug": "rcsmms",
+  "benefits": [
+    "Scholarship of ₹300 per month for 10 months per academic year (₹3,000 per year) in Class 11 and Class 12 (up to ₹6,000 total).",
+    "Granted in addition to regular Government of India (GOI) scholarships and freeships."
+  ],
+  "rules": [
+    {
+      "field": "state",
+      "operator": "eq",
+      "value": "Maharashtra",
+      "explanation": "The applicant must be a domicile/regular resident of Maharashtra studying in a recognized junior college/school in Maharashtra.",
+      "question": "Which state are you a domicile of?"
+    },
+    {
+      "field": "category",
+      "operator": "eq",
+      "value": "sc",
+      "explanation": "This scholarship is specifically for students belonging to the Scheduled Caste (SC) category.",
+      "question": "Which social category do you belong to (general, sc, st, obc, vjnt, sbc, ews)?"
+    },
+    {
+      "field": "is_student",
+      "operator": "eq",
+      "value": true,
+      "explanation": "The applicant must currently be an enrolled student.",
+      "question": "Are you currently an enrolled student?"
+    },
+    {
+      "field": "current_education_level",
+      "operator": "in",
+      "value": [
+        "class_11",
+        "class_12"
+      ],
+      "explanation": "The student must be studying in Class 11 or Class 12 in a recognized junior college or college.",
+      "question": "Which class/education level are you currently studying in?"
+    },
+    {
+      "field": "class_10_percentage",
+      "operator": "gte",
+      "value": 75,
+      "explanation": "The student must have secured 75% or more marks in the Class 10th (SSC) examination.",
+      "question": "What percentage of marks did you score in your Class 10th (SSC) examination?"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar_card",
+      "name": "Aadhaar Card",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Required for MahaDBT registration & Aadhaar-linked DBT; UIDAI issuance time is not fixed by MahaDBT.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "caste_certificate",
+      "name": "Scheduled Caste (SC) Certificate",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": 45,
+      "waiting_period_note": "Statutory service time limit of 45 days for Caste Certificate under Maharashtra Right to Public Services Act, 2015.",
+      "waiting_period_source": "Maharashtra Right to Public Services Act, 2015 (Aaple Sarkar)"
+    },
+    {
+      "id": "domicile_certificate",
+      "name": "Maharashtra Domicile Certificate",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": 15,
+      "waiting_period_note": "Statutory service time limit of 15 days under Maharashtra Right to Public Services Act, 2015.",
+      "waiting_period_source": "Maharashtra Right to Public Services Act, 2015 (Aaple Sarkar)"
+    },
+    {
+      "id": "class_10_marksheet",
+      "name": "Class 10th (SSC) Mark Sheet & Passing Certificate",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Issued by school/examination board upon declaration of SSC results.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "school_leaving_certificate",
+      "name": "School Leaving Certificate (LC) / Transfer Certificate (TC)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Issued by previous school after Class 10 completion.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "college_admission_certificate",
+      "name": "Class 11/12 Junior College Admission Receipt / Bonafide Certificate",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Issued by the junior college upon admission.",
+      "waiting_period_source": null
+    }
+  ],
+  "notes_and_exceptions": [
+    "There is NO family income limit/ceiling for this merit scholarship.",
+    "Students must apply through the MahaDBT portal or via their junior college per current department instructions."
+  ],
+  "unverified_details": [
+    "Processing and DBT payout duration after junior college forwarding on MahaDBT is not published as a fixed statutory number of days."
+  ]
+}

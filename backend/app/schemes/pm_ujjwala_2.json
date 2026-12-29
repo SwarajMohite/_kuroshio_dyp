@@ -1,0 +1,117 @@
+{
+  "id": "pm_ujjwala_2",
+  "name": "PM Ujjwala Yojana 2.0",
+  "level": "Central",
+  "state": null,
+  "source_url": "https://www.pmuy.gov.in/",
+  "additional_source_urls": [
+    "https://www.myscheme.gov.in/schemes/pmuy",
+    "https://pib.gov.in/"
+  ],
+  "effective_from": "2021-08-10",
+  "effective_from_note": "Ujjwala 2.0 officially launched on 10 August 2021 per PIB / Ministry of Petroleum and Natural Gas.",
+  "checked_on": "2026-12-29",
+  "catalog_slug": "pmuy2",
+  "benefits": [
+    "Deposit-free LPG connection for eligible poor households (₹1,600 support for 14.2 kg cylinder or ₹1,150 for 5 kg cylinder).",
+    "First LPG refill and stove/hotplate provided free of cost under Ujjwala 2.0."
+  ],
+  "rules": [
+    {
+      "field": "gender",
+      "operator": "eq",
+      "value": "female",
+      "explanation": "Under PMUY 2.0, the LPG connection is issued strictly in the name of an adult woman.",
+      "question": "Is the applicant an adult woman?"
+    },
+    {
+      "field": "age",
+      "operator": "gte",
+      "value": 18,
+      "explanation": "The applicant woman must have attained at least 18 years of age.",
+      "question": "What is your age in years?"
+    },
+    {
+      "field": "has_existing_lpg_connection",
+      "operator": "eq",
+      "value": false,
+      "explanation": "There must not be any existing LPG connection from any Oil Marketing Company (OMC) in the same household.",
+      "question": "Does your household already have an existing LPG connection from any oil marketing company?"
+    },
+    {
+      "field": "pmuy_eligible_household_category",
+      "operator": "eq",
+      "value": true,
+      "explanation": "Applicant must belong to SC, ST, PMAY (Gramin), Most Backward Classes (MBC), Antyodaya Anna Yojana (AAY), Tea/Ex-Tea Garden tribes, Forest Dwellers, Islands/River Islands residents, SECC households, or poor households under the 14-point deprivation declaration.",
+      "question": "Does your household belong to an eligible PMUY category (SC/ST, PMAY-G, MBC, AAY, Tea/Forest/Island tribe, SECC, or poor household meeting 14-point deprivation criteria)?"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar_card",
+      "name": "Aadhaar Card of Applicant (Proof of Identity & Address)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Exempted only for residents of Assam and Meghalaya; issuance time not fixed on pmuy.gov.in.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "pmuy_kyc_form",
+      "name": "Completed & Signed PMUY KYC Application Form (with Photo)",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": null,
+      "waiting_period_note": "Form is filled at application time (online or via distributor).",
+      "waiting_period_source": null
+    },
+    {
+      "id": "ration_card_or_family_doc",
+      "name": "Ration Card / State Family Composition Document (or Annexure-I Self-Declaration for Migrants)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Migrants may submit Annexure-I self-declaration immediately; state ration card timelines vary.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "adult_family_aadhaar_copies",
+      "name": "Aadhaar Cards of All Adult Family Members Listed in Family Document",
+      "required_status": "mandatory",
+      "dependencies": [
+        "ration_card_or_family_doc"
+      ],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Depends on family members already holding Aadhaar.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "bank_passbook",
+      "name": "Bank Passbook Copy / Account Number & IFSC",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Bank account opening time varies by bank.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "deprivation_declaration",
+      "name": "Signed Supplementary KYC / 14-Point Deprivation Declaration",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Self-declaration submitted alongside KYC form.",
+      "waiting_period_source": null
+    }
+  ],
+  "notes_and_exceptions": [
+    "Under Ujjwala 2.0, migrant applicants residing away from their Aadhaar address can submit Self-Declaration (Annexure-I) for family composition and current address proof.",
+    "Aadhaar exemption applies only in Assam and Meghalaya.",
+    "Applications can be submitted online via pmuy.gov.in or offline at Indane, Bharatgas, or HP Gas distributors."
+  ],
+  "unverified_details": [
+    "Distributor deduplication check and physical LPG connection installation timeline vary by OMC/distributor; no statutory day limit is published."
+  ]
+}

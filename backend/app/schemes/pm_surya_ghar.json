@@ -1,0 +1,104 @@
+{
+  "id": "pm_surya_ghar",
+  "name": "PM Surya Ghar: Muft Bijli Yojana",
+  "level": "Central",
+  "state": null,
+  "source_url": "https://pmsuryaghar.gov.in/",
+  "additional_source_urls": [
+    "https://www.myscheme.gov.in/schemes/pmsgmb",
+    "https://pib.gov.in/"
+  ],
+  "effective_from": "2024-02-13",
+  "effective_from_note": "Officially launched on 13 February 2024 per PIB / Ministry of New and Renewable Energy.",
+  "checked_on": "2026-12-29",
+  "catalog_slug": "pmsgmb",
+  "benefits": [
+    "Central Financial Assistance (CFA) subsidy for residential rooftop solar: ₹30,000 for 1 kW, ₹60,000 for 2 kW, and ₹78,000 maximum for 3 kW or larger systems.",
+    "Designed to provide up to 300 units of free electricity per month to residential households."
+  ],
+  "rules": [
+    {
+      "field": "citizenship",
+      "operator": "eq",
+      "value": "Indian",
+      "explanation": "The applicant household must be an Indian citizen.",
+      "question": "Are you an Indian citizen?"
+    },
+    {
+      "field": "owns_house_with_roof",
+      "operator": "eq",
+      "value": true,
+      "explanation": "The household must own a house with a roof suitable for installing solar panels.",
+      "question": "Does your household own a house with a roof suitable for installing solar panels?"
+    },
+    {
+      "field": "has_electricity_connection",
+      "operator": "eq",
+      "value": true,
+      "explanation": "A valid residential electricity connection from the local DISCOM is required for registration and net metering.",
+      "question": "Does the house have a valid residential electricity connection?"
+    },
+    {
+      "field": "prior_solar_subsidy",
+      "operator": "eq",
+      "value": false,
+      "explanation": "The household must not have previously availed any other central or state subsidy for residential solar panels.",
+      "question": "Has your household previously availed any other government subsidy for solar panels?"
+    }
+  ],
+  "documents": [
+    {
+      "id": "identity_proof",
+      "name": "Identity Proof (Aadhaar Card / Voter ID / PAN Card)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Document issuance time depends on the respective issuing authority.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "address_proof",
+      "name": "Address Proof (Utility Bill / Passport / Voter ID)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Issuance time varies by document type.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "electricity_bill",
+      "name": "Latest Residential Electricity Bill",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Existing monthly bill from local DISCOM; new connection timelines vary by DISCOM.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "roof_ownership_proof",
+      "name": "Roof Ownership Certificate / Property Proof",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Issuance time depends on local property authority/municipal records.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "bank_passbook",
+      "name": "Bank Passbook or Cancelled Cheque",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Bank account opening time varies by bank.",
+      "waiting_period_source": null
+    }
+  ],
+  "notes_and_exceptions": [
+    "Plant installation must be executed through an empanelled vendor listed on pmsuryaghar.gov.in after DISCOM technical feasibility approval.",
+    "Some states offer an additional state-level top-up subsidy over the Central Financial Assistance.",
+    "Subsidy is released after installation, DISCOM net-meter inspection, and commissioning certificate issuance."
+  ],
+  "unverified_details": [
+    "DISCOM technical feasibility approval and net-metering turnaround times vary across state utilities and are not specified as a uniform statutory day limit."
+  ]
+}

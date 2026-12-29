@@ -1,6 +1,12 @@
 import type {
   ChatResponse,
+  EligibilityRequest,
+  EligibilityResponse,
   OcrResponse,
+  Persona,
+  PersonaFilterParams,
+  PersonaListResponse,
+  QuestionRegistryResponse,
   Scheme,
   SchemeGuide,
   SchemeMeta,
@@ -80,6 +86,37 @@ export function sendSmsAlert(payload: {
   message_type: "checklist" | "schemes";
 }) {
   return request<SmsAlertResponse>("/api/sms-alert", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchPersonas(filters?: PersonaFilterParams) {
+  const params = new URLSearchParams();
+  if (filters?.category) params.set("category", filters.category);
+  if (filters?.scenario) params.set("scenario", filters.scenario);
+  if (filters?.scheme_id) params.set("scheme_id", filters.scheme_id);
+  const query = params.toString();
+  return request<PersonaListResponse>(`/api/personas${query ? `?${query}` : ""}`);
+}
+
+export function fetchPersona(personaId: string) {
+  return request<Persona>(`/api/personas/${encodeURIComponent(personaId)}`);
+}
+
+export function fetchEligibilityQuestions(schemeIds?: string[]) {
+  const params = new URLSearchParams();
+  if (schemeIds && schemeIds.length > 0) {
+    params.set("scheme_ids", schemeIds.join(","));
+  }
+  const query = params.toString();
+  return request<QuestionRegistryResponse>(
+    `/api/eligibility/questions${query ? `?${query}` : ""}`,
+  );
+}
+
+export function evaluateEligibility(payload: EligibilityRequest) {
+  return request<EligibilityResponse>("/api/eligibility/evaluate", {
     method: "POST",
     body: JSON.stringify(payload),
   });

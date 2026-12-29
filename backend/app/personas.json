@@ -1,0 +1,1768 @@
+[
+  {
+    "id": "asha_deshmukh_ladki_bahin",
+    "name": "Asha Deshmukh",
+    "full_name": "Asha Deshmukh",
+    "category": "likely_eligible",
+    "scenario": "maharashtra_woman_ladki_bahin",
+    "description": "34-year-old married woman living in Maharashtra with ₹1,80,000 annual family income and no existing LPG connection.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 34,
+      "income": 180000,
+      "is_student": false,
+      "has_existing_lpg_connection": false,
+      "pmuy_eligible_household_category": true
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "has_existing_lpg_connection",
+      "income",
+      "is_student",
+      "pmuy_eligible_household_category",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Asha Deshmukh",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "domicile_certificate",
+        "name": "Maharashtra Domicile Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Asha Deshmukh",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "income_certificate",
+        "name": "Family Income Certificate",
+        "confirmed": true,
+        "expires": "2027-03-31",
+        "name_on_document": "Asha Deshmukh",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "bank_passbook",
+        "name": "Aadhaar-Linked Bank Account Passbook",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Asha Deshmukh",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "gender == female",
+          "age >= 21",
+          "age <= 65",
+          "income <= 250000"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded Majhi Ladki Bahin rules (Maharashtra resident, female, age 34 within 21–65, income ₹1,80,000 <= ₹2,50,000). Subject to GR exclusions not encoded as standalone rules.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "pm_ujjwala_2",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "gender == female",
+          "age >= 18",
+          "has_existing_lpg_connection == false",
+          "pmuy_eligible_household_category == true"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded PM Ujjwala 2.0 rules (adult female, no existing LPG connection, declared eligible household category).",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "panjabrao_deshmukh_hostel",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "citizenship == Indian",
+          "state == Maharashtra",
+          "income <= 800000"
+        ],
+        "failed_conditions": [
+          "is_student == true"
+        ],
+        "missing_fields": [
+          "current_education_level",
+          "course_type",
+          "admission_mode"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Not eligible because applicant is not an enrolled student (student-specific course/CAP fields are also not applicable/provided).",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "likely_eligible",
+      "maharashtra",
+      "women",
+      "ladki_bahin",
+      "ujjwala"
+    ]
+  },
+  {
+    "id": "ramesh_patil_pm_kisan",
+    "name": "Ramesh Patil",
+    "full_name": "Ramesh Patil",
+    "category": "likely_eligible",
+    "scenario": "farmer_pm_kisan",
+    "description": "46-year-old Maharashtra farmer owning cultivable agricultural land, non-NRI and non-income-tax payer.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 46,
+      "income": 160000,
+      "owns_cultivable_land": true,
+      "is_institutional_landholder": false,
+      "is_nri": false,
+      "is_income_tax_payer": false
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "income",
+      "is_income_tax_payer",
+      "is_institutional_landholder",
+      "is_nri",
+      "owns_cultivable_land",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Ramesh Patil",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "land_ownership_records",
+        "name": "Cultivable Land Ownership Records (7/12 Extract)",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Ramesh Patil",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "bank_passbook",
+        "name": "Aadhaar-Seeded Bank Account Passbook",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Ramesh Patil",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "pm_kisan",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "owns_cultivable_land == true",
+          "is_institutional_landholder == false",
+          "is_nri == false",
+          "is_income_tax_payer == false"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded PM-KISAN rules (cultivable landholder, non-institutional, non-NRI, non-taxpayer). Subject to additional exclusion categories noted in Module 1.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "age >= 21",
+          "age <= 65",
+          "income <= 250000"
+        ],
+        "failed_conditions": [
+          "gender == female"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for Majhi Ladki Bahin because the scheme is restricted to female applicants.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "likely_eligible",
+      "central",
+      "farmer",
+      "pm_kisan"
+    ]
+  },
+  {
+    "id": "kavita_shinde_ujjwala",
+    "name": "Kavita Shinde",
+    "full_name": "Kavita Shinde",
+    "category": "likely_eligible",
+    "scenario": "household_pm_ujjwala_2",
+    "description": "29-year-old woman from an eligible SECC/SC household in Maharashtra with no existing LPG connection.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 29,
+      "category": "sc",
+      "income": 110000,
+      "has_existing_lpg_connection": false,
+      "pmuy_eligible_household_category": true,
+      "is_new_enterprise": false
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "category",
+      "citizenship",
+      "gender",
+      "has_existing_lpg_connection",
+      "income",
+      "is_new_enterprise",
+      "pmuy_eligible_household_category",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Kavita Shinde",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "ration_card_or_family_doc",
+        "name": "Ration Card / State Family Composition Document",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Kavita Shinde",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "bank_passbook",
+        "name": "Bank Passbook",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Kavita Shinde",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "pm_ujjwala_2",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "gender == female",
+          "age >= 18",
+          "has_existing_lpg_connection == false",
+          "pmuy_eligible_household_category == true"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded PM Ujjwala 2.0 eligibility conditions.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "gender == female",
+          "age >= 21",
+          "age <= 65",
+          "income <= 250000"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded Majhi Ladki Bahin rules.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "cmegp_maharashtra",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "age >= 18",
+          "age <= 50"
+        ],
+        "failed_conditions": [
+          "is_new_enterprise == true"
+        ],
+        "missing_fields": [
+          "prior_pmegp_cmegp_benefit"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for CMEGP because she is not establishing a new enterprise (prior_pmegp_cmegp_benefit is also unprovided, though a known failure takes precedence).",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "likely_eligible",
+      "central",
+      "women",
+      "ujjwala"
+    ]
+  },
+  {
+    "id": "rohan_kulkarni_panjabrao",
+    "name": "Rohan Kulkarni",
+    "full_name": "Rohan Kulkarni",
+    "category": "likely_eligible",
+    "scenario": "maharashtra_student_panjabrao",
+    "description": "20-year-old Maharashtra domicile engineering degree student admitted via CAP with ₹4,20,000 family income.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 20,
+      "category": "general",
+      "income": 420000,
+      "is_student": true,
+      "current_education_level": "graduation",
+      "course_type": "professional_technical",
+      "admission_mode": "cap"
+    },
+    "from_docs": {},
+    "known_fields": [
+      "admission_mode",
+      "age",
+      "category",
+      "citizenship",
+      "course_type",
+      "current_education_level",
+      "gender",
+      "income",
+      "is_student",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Rohan Kulkarni",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "domicile_certificate",
+        "name": "Maharashtra Domicile Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Rohan Kulkarni",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "income_certificate",
+        "name": "Family Annual Income Certificate",
+        "confirmed": true,
+        "expires": "2027-03-31",
+        "name_on_document": "Rohan Kulkarni",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "cap_allotment_letter",
+        "name": "CAP Allotment Letter",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Rohan Kulkarni",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "hostel_residence_proof",
+        "name": "Hostel / Rented Accommodation Residence Proof",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Rohan Kulkarni",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "panjabrao_deshmukh_hostel",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "citizenship == Indian",
+          "state == Maharashtra",
+          "is_student == true",
+          "current_education_level in [diploma, graduation, post_graduation]",
+          "course_type == professional_technical",
+          "admission_mode == cap",
+          "income <= 800000"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded Dr. Panjabrao Deshmukh Hostel Maintenance Allowance rules (Maharashtra domicile, CAP professional graduation student, family income ₹4,20,000 <= ₹8,00,000). Subject to college type, attendance, and 2-child cap notes.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "rajarshi_shahu_merit_sc",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "is_student == true"
+        ],
+        "failed_conditions": [
+          "category == sc",
+          "current_education_level in [class_11, class_12]"
+        ],
+        "missing_fields": [
+          "class_10_percentage"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for Rajarshi Shahu Merit Scholarship (SC) because category is general and course level is graduation rather than Class 11–12.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "likely_eligible",
+      "maharashtra",
+      "student",
+      "panjabrao_deshmukh"
+    ]
+  },
+  {
+    "id": "sneha_kamble_shahu_merit",
+    "name": "Sneha Kamble",
+    "full_name": "Sneha Kamble",
+    "category": "likely_eligible",
+    "scenario": "maharashtra_sc_student_shahu",
+    "description": "17-year-old Scheduled Caste student from Maharashtra enrolled in Class 11 after scoring 84% in Class 10 SSC.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 17,
+      "category": "sc",
+      "income": 140000,
+      "is_student": true,
+      "current_education_level": "class_11",
+      "class_10_percentage": 84
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "category",
+      "citizenship",
+      "class_10_percentage",
+      "current_education_level",
+      "gender",
+      "income",
+      "is_student",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Sneha Kamble",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "caste_certificate",
+        "name": "Scheduled Caste (SC) Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Sneha Kamble",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "domicile_certificate",
+        "name": "Maharashtra Domicile Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Sneha Kamble",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "class_10_marksheet",
+        "name": "Class 10th (SSC) Mark Sheet & Passing Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Sneha Kamble",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "college_admission_certificate",
+        "name": "Class 11 Junior College Admission Receipt",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Sneha Kamble",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "rajarshi_shahu_merit_sc",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "category == sc",
+          "is_student == true",
+          "current_education_level in [class_11, class_12]",
+          "class_10_percentage >= 75"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded Rajarshi Chhatrapati Shahu Maharaj Merit Scholarship (SC) conditions (Maharashtra, SC category, Class 11 student, 84% >= 75%). No income limit applies.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "gender == female",
+          "age <= 65",
+          "income <= 250000"
+        ],
+        "failed_conditions": [
+          "age >= 21"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for Majhi Ladki Bahin because age (17) is below the minimum 21 years.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "likely_eligible",
+      "maharashtra",
+      "sc",
+      "student",
+      "scholarship"
+    ]
+  },
+  {
+    "id": "vikram_jadhav_cmegp",
+    "name": "Vikram Jadhav",
+    "full_name": "Vikram Jadhav",
+    "category": "likely_eligible",
+    "scenario": "maharashtra_entrepreneur_cmegp",
+    "description": "27-year-old Maharashtra resident planning a new agro-processing micro-enterprise with no prior PMEGP/CMEGP benefit.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 27,
+      "category": "obc",
+      "income": 220000,
+      "is_student": false,
+      "is_new_enterprise": true,
+      "prior_pmegp_cmegp_benefit": false
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "category",
+      "citizenship",
+      "gender",
+      "income",
+      "is_new_enterprise",
+      "is_student",
+      "prior_pmegp_cmegp_benefit",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Vikram Jadhav",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "pan_card",
+        "name": "PAN Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Vikram Jadhav",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "domicile_certificate",
+        "name": "Maharashtra Domicile Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Vikram Jadhav",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "education_certificate",
+        "name": "Educational Qualification Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Vikram Jadhav",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "project_report_dpr",
+        "name": "Detailed Project Report (DPR)",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Vikram Jadhav",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "cmegp_maharashtra",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "age >= 18",
+          "age <= 50",
+          "is_new_enterprise == true",
+          "prior_pmegp_cmegp_benefit == false"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded CMEGP rules (Maharashtra resident, age 27 within 18–45/50, new enterprise, no prior PMEGP/CMEGP benefit). Project-cost education threshold (7th/10th pass) requires DPR project cost verification.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "age >= 21",
+          "age <= 65",
+          "income <= 250000"
+        ],
+        "failed_conditions": [
+          "gender == female"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for Majhi Ladki Bahin because applicant is male.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "likely_eligible",
+      "maharashtra",
+      "entrepreneur",
+      "cmegp"
+    ]
+  },
+  {
+    "id": "prabhakar_joshi_solar_health",
+    "name": "Prabhakar Joshi",
+    "full_name": "Prabhakar Joshi",
+    "category": "likely_eligible",
+    "scenario": "solar_and_senior_health",
+    "description": "72-year-old Indian homeowner in Maharashtra with a suitable roof and active electricity connection, no prior solar subsidy.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 72,
+      "owns_house_with_roof": true,
+      "has_electricity_connection": true,
+      "prior_solar_subsidy": false,
+      "pmjay_pathway_eligible": true
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "has_electricity_connection",
+      "owns_house_with_roof",
+      "pmjay_pathway_eligible",
+      "prior_solar_subsidy",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Prabhakar Joshi",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "identity_proof",
+        "name": "Identity Proof (Aadhaar Card)",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Prabhakar Joshi",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "address_proof",
+        "name": "Address Proof (Electricity Bill)",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Prabhakar Joshi",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "electricity_bill",
+        "name": "Latest Residential Electricity Bill",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Prabhakar Joshi",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "roof_ownership_proof",
+        "name": "Roof Ownership Certificate / Property Proof",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Prabhakar Joshi",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "bank_passbook",
+        "name": "Bank Passbook",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Prabhakar Joshi",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "pm_surya_ghar",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "citizenship == Indian",
+          "owns_house_with_roof == true",
+          "has_electricity_connection == true",
+          "prior_solar_subsidy == false"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Satisfies all encoded PM Surya Ghar rules (Indian citizen, owns house with roof, active electricity connection, no prior solar subsidy). Subject to DISCOM feasibility approval.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "ayushman_bharat_pmjay",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "pmjay_pathway_eligible == true"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Matches universal 70+ senior citizen pathway under AB PM-JAY. Marked module_1_limited because CGHS/ECHS/CAPF overlap and Aadhaar DOB verification must be checked on beneficiary.nha.gov.in.",
+        "rule_basis": "module_1_limited"
+      },
+      {
+        "scheme_id": "cmegp_maharashtra",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "age >= 18"
+        ],
+        "failed_conditions": [
+          "age <= 50"
+        ],
+        "missing_fields": [
+          "is_new_enterprise",
+          "prior_pmegp_cmegp_benefit"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for CMEGP because age (72) exceeds the maximum 50-year ceiling.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "likely_eligible",
+      "central",
+      "pm_surya_ghar",
+      "pmjay",
+      "senior_citizen"
+    ]
+  },
+  {
+    "id": "ananya_more_age_ineligible",
+    "name": "Ananya More",
+    "full_name": "Ananya More",
+    "category": "not_eligible",
+    "scenario": "fails_age_condition",
+    "description": "19-year-old woman in Maharashtra with ₹1,20,000 income who is below the 21-year age floor for Majhi Ladki Bahin.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 19,
+      "income": 120000,
+      "has_existing_lpg_connection": false,
+      "pmuy_eligible_household_category": true
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "has_existing_lpg_connection",
+      "income",
+      "pmuy_eligible_household_category",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Ananya More",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "gender == female",
+          "age <= 65",
+          "income <= 250000"
+        ],
+        "failed_conditions": [
+          "age >= 21"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for Majhi Ladki Bahin because age (19) fails the minimum 21-year requirement.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "pm_ujjwala_2",
+        "expected_status": "likely_eligible",
+        "matched_conditions": [
+          "gender == female",
+          "age >= 18",
+          "has_existing_lpg_connection == false",
+          "pmuy_eligible_household_category == true"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Independently satisfies PM Ujjwala 2.0 because its minimum age is 18 years.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "not_eligible",
+      "age_limit",
+      "ladki_bahin"
+    ]
+  },
+  {
+    "id": "sunita_sawant_income_exceeded",
+    "name": "Sunita Sawant",
+    "full_name": "Sunita Sawant",
+    "category": "not_eligible",
+    "scenario": "exceeds_income_limit",
+    "description": "38-year-old Maharashtra resident and CAP postgraduate professional student whose family income is ₹9,50,000/year.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 38,
+      "income": 950000,
+      "is_student": true,
+      "current_education_level": "post_graduation",
+      "course_type": "professional_technical",
+      "admission_mode": "cap"
+    },
+    "from_docs": {},
+    "known_fields": [
+      "admission_mode",
+      "age",
+      "citizenship",
+      "course_type",
+      "current_education_level",
+      "gender",
+      "income",
+      "is_student",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Sunita Sawant",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "income_certificate",
+        "name": "Family Annual Income Certificate",
+        "confirmed": true,
+        "expires": "2027-03-31",
+        "name_on_document": "Sunita Sawant",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "gender == female",
+          "age >= 21",
+          "age <= 65"
+        ],
+        "failed_conditions": [
+          "income <= 250000"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for Majhi Ladki Bahin because family income (₹9,50,000) exceeds ₹2,50,000.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "panjabrao_deshmukh_hostel",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "citizenship == Indian",
+          "state == Maharashtra",
+          "is_student == true",
+          "current_education_level in [diploma, graduation, post_graduation]",
+          "course_type == professional_technical",
+          "admission_mode == cap"
+        ],
+        "failed_conditions": [
+          "income <= 800000"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for Dr. Panjabrao Deshmukh Hostel Maintenance Allowance because family income (₹9,50,000) exceeds ₹8,00,000.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "not_eligible",
+      "income_limit",
+      "ladki_bahin",
+      "panjabrao_deshmukh"
+    ]
+  },
+  {
+    "id": "ganesh_wagh_failed_condition",
+    "name": "Ganesh Wagh",
+    "full_name": "Ganesh Wagh",
+    "category": "not_eligible",
+    "scenario": "fails_scheme_condition",
+    "description": "17-year-old SC Class 11 student in Maharashtra who scored 68% in Class 10 SSC (below the 75% merit threshold).",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 17,
+      "category": "sc",
+      "is_student": true,
+      "current_education_level": "class_11",
+      "class_10_percentage": 68
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "category",
+      "citizenship",
+      "class_10_percentage",
+      "current_education_level",
+      "gender",
+      "is_student",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Ganesh Wagh",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "caste_certificate",
+        "name": "Scheduled Caste (SC) Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Ganesh Wagh",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "class_10_marksheet",
+        "name": "Class 10th (SSC) Mark Sheet",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Ganesh Wagh",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "rajarshi_shahu_merit_sc",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "category == sc",
+          "is_student == true",
+          "current_education_level in [class_11, class_12]"
+        ],
+        "failed_conditions": [
+          "class_10_percentage >= 75"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for Rajarshi Shahu Merit Scholarship (SC) because Class 10 percentage (68%) is below the required 75%.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "not_eligible",
+      "merit_threshold",
+      "scholarship"
+    ]
+  },
+  {
+    "id": "mahesh_chavan_existing_benefit",
+    "name": "Mahesh Chavan",
+    "full_name": "Mahesh Chavan",
+    "category": "not_eligible",
+    "scenario": "disqualifying_existing_benefit",
+    "description": "40-year-old Maharashtra resident who pays income tax, already availed a solar subsidy, and previously received PMEGP assistance.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 40,
+      "owns_cultivable_land": true,
+      "is_institutional_landholder": false,
+      "is_nri": false,
+      "is_income_tax_payer": true,
+      "owns_house_with_roof": true,
+      "has_electricity_connection": true,
+      "prior_solar_subsidy": true,
+      "is_new_enterprise": true,
+      "prior_pmegp_cmegp_benefit": true
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "has_electricity_connection",
+      "is_income_tax_payer",
+      "is_institutional_landholder",
+      "is_new_enterprise",
+      "is_nri",
+      "owns_cultivable_land",
+      "owns_house_with_roof",
+      "prior_pmegp_cmegp_benefit",
+      "prior_solar_subsidy",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Mahesh Chavan",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "pm_surya_ghar",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "citizenship == Indian",
+          "owns_house_with_roof == true",
+          "has_electricity_connection == true"
+        ],
+        "failed_conditions": [
+          "prior_solar_subsidy == false"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for PM Surya Ghar because household has already availed a prior solar panel subsidy.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "cmegp_maharashtra",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "age >= 18",
+          "age <= 50",
+          "is_new_enterprise == true"
+        ],
+        "failed_conditions": [
+          "prior_pmegp_cmegp_benefit == false"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for CMEGP because applicant already availed benefits under PMEGP/CMEGP.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "pm_kisan",
+        "expected_status": "not_eligible",
+        "matched_conditions": [
+          "owns_cultivable_land == true",
+          "is_institutional_landholder == false",
+          "is_nri == false"
+        ],
+        "failed_conditions": [
+          "is_income_tax_payer == false"
+        ],
+        "missing_fields": [],
+        "conflicting_fields": [],
+        "explanation": "Not eligible for PM-KISAN because applicant is an income tax payer.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "not_eligible",
+      "disqualified",
+      "prior_benefit",
+      "taxpayer"
+    ]
+  },
+  {
+    "id": "meera_bhosale_missing_income",
+    "name": "Meera Bhosale",
+    "full_name": "Meera Bhosale",
+    "category": "incomplete",
+    "scenario": "missing_income",
+    "description": "32-year-old Maharashtra woman who has not yet answered her annual family income.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 32
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "state"
+    ],
+    "unknown_fields": [
+      "income"
+    ],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Meera Bhosale",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "domicile_certificate",
+        "name": "Maharashtra Domicile Certificate",
+        "confirmed": false,
+        "expires": null,
+        "name_on_document": "Meera Bhosale",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "incomplete",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "gender == female",
+          "age >= 21",
+          "age <= 65"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [
+          "income"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Matches residency, gender, and age criteria for Majhi Ladki Bahin, but annual family income is unknown and required to determine eligibility.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "incomplete",
+      "missing_income",
+      "ladki_bahin"
+    ]
+  },
+  {
+    "id": "suresh_gaikwad_missing_land",
+    "name": "Suresh Gaikwad",
+    "full_name": "Suresh Gaikwad",
+    "category": "incomplete",
+    "scenario": "missing_land_ownership",
+    "description": "44-year-old rural Maharashtra citizen who knows his tax/NRI status but has not confirmed cultivable land ownership.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 44,
+      "is_institutional_landholder": false,
+      "is_nri": false,
+      "is_income_tax_payer": false
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "is_income_tax_payer",
+      "is_institutional_landholder",
+      "is_nri",
+      "state"
+    ],
+    "unknown_fields": [
+      "owns_cultivable_land"
+    ],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Suresh Gaikwad",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "pm_kisan",
+        "expected_status": "incomplete",
+        "matched_conditions": [
+          "is_institutional_landholder == false",
+          "is_nri == false",
+          "is_income_tax_payer == false"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [
+          "owns_cultivable_land"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Exclusions pass, but cultivable land ownership (owns_cultivable_land) is missing for PM-KISAN evaluation.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "incomplete",
+      "missing_land_record",
+      "pm_kisan"
+    ]
+  },
+  {
+    "id": "nikhil_pawar_missing_student",
+    "name": "Nikhil Pawar",
+    "full_name": "Nikhil Pawar",
+    "category": "incomplete",
+    "scenario": "missing_student_admission",
+    "description": "19-year-old SC student in Maharashtra with ₹3,00,000 income who has not provided course level, CAP mode, or Class 10 marks.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 19,
+      "category": "sc",
+      "income": 300000,
+      "is_student": true
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "category",
+      "citizenship",
+      "gender",
+      "income",
+      "is_student",
+      "state"
+    ],
+    "unknown_fields": [
+      "current_education_level",
+      "course_type",
+      "admission_mode",
+      "class_10_percentage"
+    ],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Nikhil Pawar",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "caste_certificate",
+        "name": "Scheduled Caste (SC) Certificate",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Nikhil Pawar",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "panjabrao_deshmukh_hostel",
+        "expected_status": "incomplete",
+        "matched_conditions": [
+          "citizenship == Indian",
+          "state == Maharashtra",
+          "is_student == true",
+          "income <= 800000"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [
+          "current_education_level",
+          "course_type",
+          "admission_mode"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Matches citizenship, Maharashtra domicile, student status, and income limit, but requires current_education_level, course_type, and admission_mode.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "rajarshi_shahu_merit_sc",
+        "expected_status": "incomplete",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "category == sc",
+          "is_student == true"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [
+          "current_education_level",
+          "class_10_percentage"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Matches state, SC category, and student status, but requires current_education_level and class_10_percentage.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "incomplete",
+      "missing_student_details",
+      "panjabrao_deshmukh",
+      "scholarship"
+    ]
+  },
+  {
+    "id": "pooja_mane_multi_unknown",
+    "name": "Pooja Mane",
+    "full_name": "Pooja Mane",
+    "category": "incomplete",
+    "scenario": "multiple_unknown_fields",
+    "description": "30-year-old Maharashtra woman with basic demographics filled and multiple household, housing, LPG, and health fields unknown.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 30
+    },
+    "from_docs": {},
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "state"
+    ],
+    "unknown_fields": [
+      "income",
+      "owns_house_with_roof",
+      "has_electricity_connection",
+      "prior_solar_subsidy",
+      "has_existing_lpg_connection",
+      "pmuy_eligible_household_category",
+      "pmjay_pathway_eligible"
+    ],
+    "conflicting_fields": [],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Pooja Mane",
+        "note": "Synthetic test fixture; not government-verified."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "incomplete",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "gender == female",
+          "age >= 21",
+          "age <= 65"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [
+          "income"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Requires annual family income to finish checking Majhi Ladki Bahin.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "pm_surya_ghar",
+        "expected_status": "incomplete",
+        "matched_conditions": [
+          "citizenship == Indian"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [
+          "owns_house_with_roof",
+          "has_electricity_connection",
+          "prior_solar_subsidy"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Requires roof ownership, electricity connection, and prior solar subsidy history.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "pm_ujjwala_2",
+        "expected_status": "incomplete",
+        "matched_conditions": [
+          "gender == female",
+          "age >= 18"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [
+          "has_existing_lpg_connection",
+          "pmuy_eligible_household_category"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Requires existing LPG connection status and household category eligibility.",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "ayushman_bharat_pmjay",
+        "expected_status": "incomplete",
+        "matched_conditions": [],
+        "failed_conditions": [],
+        "missing_fields": [
+          "pmjay_pathway_eligible"
+        ],
+        "conflicting_fields": [],
+        "explanation": "Requires confirming whether household meets SECC/state PM-JAY criteria (marked module_1_limited as NHA lookup is required).",
+        "rule_basis": "module_1_limited"
+      }
+    ],
+    "tags": [
+      "incomplete",
+      "multi_unknown",
+      "follow_up_required"
+    ]
+  },
+  {
+    "id": "rekha_salunkhe_conflict_income",
+    "name": "Rekha Salunkhe",
+    "full_name": "Rekha Salunkhe",
+    "category": "conflicting",
+    "scenario": "conflicting_income",
+    "description": "36-year-old Maharashtra woman whose questionnaire states ₹2,10,000 income while her uploaded Income Certificate states ₹3,40,000.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 36,
+      "income": 210000
+    },
+    "from_docs": {
+      "income": 340000
+    },
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "income",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [
+      {
+        "field": "income",
+        "profile_value": 210000,
+        "profile_source": "Citizen Questionnaire",
+        "document_value": 340000,
+        "document_source": "Income Certificate (Synthetic)"
+      }
+    ],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Rekha Salunkhe",
+        "note": "Synthetic test fixture; not government-verified."
+      },
+      {
+        "id": "income_certificate",
+        "name": "Family Income Certificate",
+        "confirmed": true,
+        "expires": "2027-03-31",
+        "name_on_document": "Rekha Salunkhe",
+        "note": "Synthetic test fixture; document income ₹3,40,000 conflicts with profile ₹2,10,000."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "conflicting",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "gender == female",
+          "age >= 21",
+          "age <= 65"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [
+          "income"
+        ],
+        "explanation": "Conflicting income values: Citizen Questionnaire reports ₹2,10,000 (passes <= ₹2,50,000) while Income Certificate reports ₹3,40,000 (fails <= ₹2,50,000). User confirmation is required.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "conflicting",
+      "income_conflict",
+      "ladki_bahin"
+    ]
+  },
+  {
+    "id": "dipak_shinde_conflict_age",
+    "name": "Dipak Shinde",
+    "full_name": "Dipak Shinde",
+    "category": "conflicting",
+    "scenario": "conflicting_age",
+    "description": "Maharashtra entrepreneur whose questionnaire states age 44 while his synthetic Aadhaar DOB calculates to age 53.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "male",
+      "age": 44,
+      "is_new_enterprise": true,
+      "prior_pmegp_cmegp_benefit": false
+    },
+    "from_docs": {
+      "age": 53
+    },
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "is_new_enterprise",
+      "prior_pmegp_cmegp_benefit",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [
+      {
+        "field": "age",
+        "profile_value": 44,
+        "profile_source": "Citizen Questionnaire",
+        "document_value": 53,
+        "document_source": "Aadhaar Card DOB (Synthetic)"
+      }
+    ],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Dipak Shinde",
+        "note": "Synthetic test fixture; Aadhaar DOB indicates age 53 vs questionnaire 44."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "cmegp_maharashtra",
+        "expected_status": "conflicting",
+        "matched_conditions": [
+          "state == Maharashtra",
+          "age >= 18",
+          "is_new_enterprise == true",
+          "prior_pmegp_cmegp_benefit == false"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [
+          "age"
+        ],
+        "explanation": "Conflicting age values: Citizen Questionnaire states 44 (passes age <= 50) while Aadhaar DOB indicates 53 (exceeds 50). Requires user resolution.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "conflicting",
+      "age_conflict",
+      "cmegp"
+    ]
+  },
+  {
+    "id": "priya_nair_conflict_state",
+    "name": "Priya Nair",
+    "full_name": "Priya Nair",
+    "category": "conflicting",
+    "scenario": "conflicting_state",
+    "description": "28-year-old woman who selected Maharashtra in the questionnaire while her address/domicile document lists Kerala.",
+    "profile": {
+      "citizenship": "Indian",
+      "state": "Maharashtra",
+      "gender": "female",
+      "age": 28,
+      "income": 190000,
+      "is_new_enterprise": true,
+      "prior_pmegp_cmegp_benefit": false
+    },
+    "from_docs": {
+      "state": "Kerala"
+    },
+    "known_fields": [
+      "age",
+      "citizenship",
+      "gender",
+      "income",
+      "is_new_enterprise",
+      "prior_pmegp_cmegp_benefit",
+      "state"
+    ],
+    "unknown_fields": [],
+    "conflicting_fields": [
+      {
+        "field": "state",
+        "profile_value": "Maharashtra",
+        "profile_source": "Citizen Questionnaire",
+        "document_value": "Kerala",
+        "document_source": "Domicile / Address Record (Synthetic)"
+      }
+    ],
+    "documents_held": [
+      {
+        "id": "aadhaar_card",
+        "name": "Aadhaar Card",
+        "confirmed": true,
+        "expires": null,
+        "name_on_document": "Priya Nair",
+        "note": "Synthetic test fixture; address lists Kerala while profile lists Maharashtra."
+      }
+    ],
+    "expected_scenarios": [
+      {
+        "scheme_id": "majhi_ladki_bahin",
+        "expected_status": "conflicting",
+        "matched_conditions": [
+          "gender == female",
+          "age >= 21",
+          "age <= 65",
+          "income <= 250000"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [
+          "state"
+        ],
+        "explanation": "Conflicting state residence: Citizen Questionnaire states Maharashtra (eligible) while document lists Kerala (ineligible).",
+        "rule_basis": "module_1_verified"
+      },
+      {
+        "scheme_id": "cmegp_maharashtra",
+        "expected_status": "conflicting",
+        "matched_conditions": [
+          "age >= 18",
+          "age <= 50",
+          "is_new_enterprise == true",
+          "prior_pmegp_cmegp_benefit == false"
+        ],
+        "failed_conditions": [],
+        "missing_fields": [],
+        "conflicting_fields": [
+          "state"
+        ],
+        "explanation": "Conflicting state residence: Citizen Questionnaire states Maharashtra while document lists Kerala.",
+        "rule_basis": "module_1_verified"
+      }
+    ],
+    "tags": [
+      "conflicting",
+      "state_conflict",
+      "ladki_bahin",
+      "cmegp"
+    ]
+  }
+]

@@ -1,0 +1,171 @@
+{
+  "id": "cmegp_maharashtra",
+  "name": "Chief Minister Employment Generation Programme (CMEGP)",
+  "level": "State",
+  "state": "Maharashtra",
+  "source_url": "https://maha-cmegp.gov.in/",
+  "additional_source_urls": [
+    "https://www.myscheme.gov.in/schemes/cmegp",
+    "https://www.maharashtra.gov.in/"
+  ],
+  "effective_from": "2019-08-01",
+  "effective_from_note": "Launched via Maharashtra Industries Department GR dated 01 August 2019.",
+  "checked_on": "2026-12-29",
+  "catalog_slug": "cmegp",
+  "benefits": [
+    "Credit-linked margin money subsidy for setting up new micro/small manufacturing, service, or agro-based enterprises in Maharashtra.",
+    "General category: 15% subsidy (urban) / 25% subsidy (rural) of project cost with 10% beneficiary contribution.",
+    "Special category (SC/ST/Women/OBC/VJNT/Minority/PwD/Ex-servicemen): 25% subsidy (urban) / 35% subsidy (rural) of project cost with 5% beneficiary contribution."
+  ],
+  "rules": [
+    {
+      "field": "state",
+      "operator": "eq",
+      "value": "Maharashtra",
+      "explanation": "The applicant must be a permanent resident/domicile of Maharashtra State.",
+      "question": "Which state are you a permanent resident/domicile of?"
+    },
+    {
+      "field": "age",
+      "operator": "gte",
+      "value": 18,
+      "explanation": "Applicants must be at least 18 years old under CMEGP.",
+      "question": "What is your age in years?"
+    },
+    {
+      "field": "age",
+      "operator": "lte",
+      "value": 50,
+      "explanation": "Maximum eligible age is 45 years for General category and 50 years (5-year relaxation) for SC/ST, Women, OBC, VJNT, PwD, and Ex-servicemen; anyone above 50 is ineligible.",
+      "question": "What is your age in years?"
+    },
+    {
+      "field": "is_new_enterprise",
+      "operator": "eq",
+      "value": true,
+      "explanation": "Only new manufacturing, service, or eligible agro-processing/e-vehicle units qualify; existing units are ineligible.",
+      "question": "Are you applying to establish a brand-new enterprise rather than expanding an existing one?"
+    },
+    {
+      "field": "prior_pmegp_cmegp_benefit",
+      "operator": "eq",
+      "value": false,
+      "explanation": "Applicants who have already availed benefits under PMEGP, PMRY, REGP, or CMEGP (including spouse) are ineligible.",
+      "question": "Have you or your spouse previously availed benefits under PMEGP, PMRY, REGP, or CMEGP?"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar_card",
+      "name": "Aadhaar Card",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: UIDAI enrollment/update timelines are not set by CMEGP.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "pan_card",
+      "name": "PAN Card",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: PAN issuance time depends on Income Tax / NSDL / UTIITSL.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "domicile_certificate",
+      "name": "Maharashtra Domicile Certificate (or Birth / School Leaving Certificate Showing Maharashtra Residence)",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": 15,
+      "waiting_period_note": "Mandatory Domicile Certificate if born outside Maharashtra; 15-day statutory service limit under Maharashtra Right to Public Services Act, 2015.",
+      "waiting_period_source": "Maharashtra Right to Public Services Act, 2015 (Aaple Sarkar)"
+    },
+    {
+      "id": "education_certificate",
+      "name": "Educational Qualification Certificate / Mark Sheet",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Minimum 7th pass for project cost above ₹10 lakh and minimum 10th pass for project cost above ₹25 lakh.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "project_report_dpr",
+      "name": "Detailed Project Report (DPR)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Prepared by the applicant/consultant for technical and financial viability review.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "machinery_quotations",
+      "name": "Original Quotations for Machinery / Equipment / Vehicle",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Obtained from equipment vendors prior to scrutiny.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "undertaking_form",
+      "name": "Signed Undertaking Form",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Submitted with online application.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "passport_photo",
+      "name": "Passport-Size Photograph",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Uploaded with online application.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "caste_certificate",
+      "name": "Caste Certificate / Validity (if claiming SC/ST/OBC/VJNT Special Category)",
+      "required_status": "conditional",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": 45,
+      "waiting_period_note": "Statutory service time limit of 45 days for Caste Certificate under Maharashtra Right to Public Services Act, 2015.",
+      "waiting_period_source": "Maharashtra Right to Public Services Act, 2015 (Aaple Sarkar)"
+    },
+    {
+      "id": "rural_population_certificate",
+      "name": "Rural Population Certificate (for Rural Units Only)",
+      "required_status": "conditional",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Required only when setting up the unit in a rural area.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "edp_training_certificate",
+      "name": "Entrepreneurship Development Programme (EDP) Training Certificate",
+      "required_status": "conditional",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "May be completed after provisional selection before bank loan disbursement; duration varies by training institute.",
+      "waiting_period_source": null
+    }
+  ],
+  "notes_and_exceptions": [
+    "General category upper age limit is 45 years; ages 46–50 are eligible ONLY for Special Categories (SC, ST, Women, OBC, VJNT, PwD, and Ex-servicemen).",
+    "Educational threshold depends on project cost: 7th standard pass for projects above ₹10 lakh, and 10th standard pass for projects above ₹25 lakh.",
+    "No family income ceiling applies.",
+    "Only one person per family (self and spouse) may avail of CMEGP."
+  ],
+  "unverified_details": [
+    "District Level Scrutiny Committee (DLSCC/DLTFC) verification and bank loan sanction timelines vary by district DIC and lending bank; no fixed statutory day count is verified."
+  ]
+}

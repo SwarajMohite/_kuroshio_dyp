@@ -1,0 +1,134 @@
+{
+  "id": "majhi_ladki_bahin",
+  "name": "Mukhyamantri Majhi Ladki Bahin Yojana",
+  "level": "State",
+  "state": "Maharashtra",
+  "source_url": "https://ladakibahin.maharashtra.gov.in/",
+  "additional_source_urls": [
+    "https://www.myscheme.gov.in/schemes/mmlby"
+  ],
+  "effective_from": "2024-06-28",
+  "effective_from_note": "Approved and notified via Maharashtra Women & Child Development Department Government Resolution dated 28 June 2024.",
+  "checked_on": "2026-12-29",
+  "catalog_slug": "mmlby",
+  "benefits": [
+    "Monthly financial assistance of ₹1,500 per month transferred via Direct Benefit Transfer (DBT) to the eligible woman's Aadhaar-linked bank account."
+  ],
+  "rules": [
+    {
+      "field": "state",
+      "operator": "eq",
+      "value": "Maharashtra",
+      "explanation": "The applicant must be a permanent resident/domicile of Maharashtra State.",
+      "question": "Which state are you a permanent resident/domicile of?"
+    },
+    {
+      "field": "gender",
+      "operator": "eq",
+      "value": "female",
+      "explanation": "Only female applicants are eligible under Mukhyamantri Majhi Ladki Bahin Yojana.",
+      "question": "What is your gender?"
+    },
+    {
+      "field": "age",
+      "operator": "gte",
+      "value": 21,
+      "explanation": "The applicant must have completed at least 21 years of age.",
+      "question": "What is your age in years?"
+    },
+    {
+      "field": "age",
+      "operator": "lte",
+      "value": 65,
+      "explanation": "The applicant must be 65 years of age or younger.",
+      "question": "What is your age in years?"
+    },
+    {
+      "field": "income",
+      "operator": "lte",
+      "value": 250000,
+      "explanation": "Annual family income must not exceed ₹2,50,000.",
+      "question": "What is your total annual family income in rupees?"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar_card",
+      "name": "Aadhaar Card",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: UIDAI enrollment/update timelines are not set by the state scheme.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "domicile_certificate",
+      "name": "Maharashtra Domicile Certificate (or 15-Year-Old Ration Card / Voter ID / Birth or School Leaving Certificate)",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": 15,
+      "waiting_period_note": "Statutory service time limit of 15 days for Age, Nationality & Domicile Certificate under Maharashtra Right to Public Services Act, 2015.",
+      "waiting_period_source": "Maharashtra Right to Public Services Act, 2015 (Aaple Sarkar)"
+    },
+    {
+      "id": "income_certificate",
+      "name": "Family Income Certificate (or Yellow / Orange Ration Card)",
+      "required_status": "conditional",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": 15,
+      "waiting_period_note": "Required for White Ration Card or non-ration-card holders; 15-day statutory service limit on Aaple Sarkar. Yellow/Orange Ration Card holders do not need a separate Income Certificate.",
+      "waiting_period_source": "Maharashtra Right to Public Services Act, 2015 (Aaple Sarkar)"
+    },
+    {
+      "id": "bank_passbook",
+      "name": "Aadhaar-Linked Bank Account Passbook",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Bank account opening and Aadhaar-seeding duration varies by bank.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "passport_photo",
+      "name": "Passport-Size Photograph of Beneficiary",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Captured or uploaded during application.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "affirmation_letter",
+      "name": "Signed Affirmation / Undertaking Letter (Hamipatra)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Signed as part of application submission.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "marriage_certificate",
+      "name": "Marriage Certificate (if newly married & not yet on Ration Card)",
+      "required_status": "conditional",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Needed only if newly married and applicant's name is absent from family Ration Card.",
+      "waiting_period_source": null
+    }
+  ],
+  "notes_and_exceptions": [
+    "Eligible marital/family categories: married, widowed, divorced, abandoned, and destitute women, plus at most one unmarried woman per family.",
+    "Outsourced, voluntary, and contract workers with family income up to ₹2,50,000 are eligible.",
+    "If born outside Maharashtra/abroad and married to a Maharashtra resident, the husband's 15-year-old Ration Card, Voter ID, Birth Certificate, School Leaving Certificate, or Domicile Certificate is accepted.",
+    "Official exclusions per scheme GR (require confirmation/declaration): households with an income tax payer, regular/permanent government/PSU employee or pensioner (with specific GR conditions), beneficiaries already receiving ₹1,500+/month from another government financial scheme, or family ownership of a four-wheeler (excluding tractor)."
+  ],
+  "unverified_details": [
+    "Post-submission scrutiny and approval duration by local verification committees is not published as a fixed statutory day limit."
+  ]
+}

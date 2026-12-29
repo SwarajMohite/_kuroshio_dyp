@@ -1,0 +1,189 @@
+{
+  "id": "panjabrao_deshmukh_hostel",
+  "name": "Dr. Panjabrao Deshmukh Hostel Maintenance Allowance",
+  "level": "State",
+  "state": "Maharashtra",
+  "source_url": "https://mahadbt.maharashtra.gov.in/",
+  "additional_source_urls": [
+    "https://www.maharashtra.gov.in/"
+  ],
+  "effective_from": "2017-10-07",
+  "effective_from_note": "Primary foundational Maharashtra Government Resolution dated 07 October 2017 (with subsequent amendment GRs in 2018–2019).",
+  "checked_on": "2026-12-29",
+  "catalog_slug": "drpdhma",
+  "benefits": [
+    "Annual hostel maintenance allowance for food, lodging, and subsistence for eligible students staying in hostels or rented accommodation.",
+    "Higher allowance slabs apply to children of registered laborers / marginal landholders (Alpabhudharak) and students studying in major metropolitan regions vs other districts."
+  ],
+  "rules": [
+    {
+      "field": "citizenship",
+      "operator": "eq",
+      "value": "Indian",
+      "explanation": "The student applicant must hold Indian nationality.",
+      "question": "Are you an Indian citizen?"
+    },
+    {
+      "field": "state",
+      "operator": "eq",
+      "value": "Maharashtra",
+      "explanation": "The candidate must be a domicile of Maharashtra State.",
+      "question": "Which state are you a domicile of?"
+    },
+    {
+      "field": "is_student",
+      "operator": "eq",
+      "value": true,
+      "explanation": "The applicant must be a bonafide student enrolled in an eligible institution.",
+      "question": "Are you currently a bonafide enrolled student?"
+    },
+    {
+      "field": "current_education_level",
+      "operator": "in",
+      "value": [
+        "diploma",
+        "graduation",
+        "post_graduation"
+      ],
+      "explanation": "The scheme applies to students pursuing Diploma, Graduation, or Post-Graduation courses.",
+      "question": "Which level of course are you enrolled in (diploma, graduation, post_graduation, etc.)?"
+    },
+    {
+      "field": "course_type",
+      "operator": "eq",
+      "value": "professional_technical",
+      "explanation": "Applicant must be admitted to an approved Professional or Technical course (DTE, DMER, DHE, DOA, etc.).",
+      "question": "Is your course an approved professional or technical course?"
+    },
+    {
+      "field": "admission_mode",
+      "operator": "eq",
+      "value": "cap",
+      "explanation": "The candidate must have been admitted through the Centralized Admission Process (CAP); management quota / institute-level seats are ineligible.",
+      "question": "Were you admitted through the Centralized Admission Process (CAP)?"
+    },
+    {
+      "field": "income",
+      "operator": "lte",
+      "value": 800000,
+      "explanation": "Total annual family/guardian income must not exceed ₹8,00,000.",
+      "question": "What is your total annual family/guardian income in rupees?"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar_card",
+      "name": "Aadhaar Card",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: UIDAI enrollment/update timelines are not set by MahaDBT.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "domicile_certificate",
+      "name": "Maharashtra Domicile Certificate",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": 15,
+      "waiting_period_note": "Statutory service time limit of 15 days under Maharashtra Right to Public Services Act, 2015.",
+      "waiting_period_source": "Maharashtra Right to Public Services Act, 2015 (Aaple Sarkar)"
+    },
+    {
+      "id": "income_certificate",
+      "name": "Family Annual Income Certificate (Tahsildar / Competent Authority)",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": 15,
+      "waiting_period_note": "Statutory service time limit of 15 days under Maharashtra Right to Public Services Act, 2015.",
+      "waiting_period_source": "Maharashtra Right to Public Services Act, 2015 (Aaple Sarkar)"
+    },
+    {
+      "id": "ssc_hsc_marksheets",
+      "name": "SSC (10th) & HSC (12th) Mark Sheets",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Issued by school/education board upon passing exams.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "previous_year_marksheet",
+      "name": "Previous Year / Semester Mark Sheet (for Renewal / 2nd Year Onwards)",
+      "required_status": "conditional",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Required for students applying in 2nd year onwards / renewals.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "cap_allotment_letter",
+      "name": "CAP Allotment Letter / Admission Receipt",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Issued upon Centralized Admission Process seat allotment.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "hostel_residence_proof",
+      "name": "Hostel / Rented Accommodation Residence Proof",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Proof of staying away from home in a hostel or rented room/PG.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "bank_passbook",
+      "name": "Aadhaar-Linked Student Bank Account Passbook",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Bank account opening/seeding duration varies by bank.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "two_child_family_undertaking",
+      "name": "Affidavit / Undertaking (Max 2 Children in Family)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Self-affidavit submitted with application.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "labor_or_alpabhudharak_certificate",
+      "name": "Registered Laborer / Marginal Landholder (Alpabhudharak) Certificate",
+      "required_status": "conditional",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Required only if claiming the higher allowance slab for registered laborers or marginal farmers (certified by Tahsildar/authority).",
+      "waiting_period_source": null
+    },
+    {
+      "id": "parent_pan_card",
+      "name": "Father's PAN Card (Mother's / Student's PAN Optional)",
+      "required_status": "conditional",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: PAN issuance timeline depends on NSDL/UTIITSL.",
+      "waiting_period_source": null
+    }
+  ],
+  "notes_and_exceptions": [
+    "Applicable to Government, Government-Aided, and recognized Permanent Unaided institutions; Private Universities and Deemed Universities are NOT eligible.",
+    "At most 2 children from the same family can receive benefits in an academic year.",
+    "Applicant must not be receiving any other scholarship or stipend.",
+    "Minimum 50% attendance in the previous semester is required (exempt for fresh first-year admissions), and there must not be an academic study gap of 2 or more years during the course."
+  ],
+  "unverified_details": [
+    "MahaDBT scrutiny and disbursement timelines vary by department (DTE, DMER, DHE, DOA) and academic cycle; no fixed statutory day count is published."
+  ]
+}

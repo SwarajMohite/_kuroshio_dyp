@@ -16,6 +16,11 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from .eligibility import evaluate_eligibility, get_question_registry
+from .eligibility_models import EligibilityRequest
+from .personas import get_persona, get_personas
+from .scheme_rules import get_structured_schemes
+
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND_ENV = ROOT / "backend" / ".env"
@@ -873,3 +878,114 @@ def chat(request: ChatRequest) -> dict[str, Any]:
         )
 
     return {"answer": answer, "citations": all_citations, "official_url": "", "checklist_items": []}
+
+
+VALID_PERSONA_CATEGORIES = frozenset(
+    {"likely_eligible", "not_eligible", "incomplete", "conflicting"}
+)
+
+
+@app.get("/api/personas")
+def list_personas(
+    category: str = Query(default="", max_length=40),
+    scenario: str = Query(default="", max_length=80),
+    scheme_id: str = Query(default="", max_length=80),
+) -> dict[str, Any]:
+    """Return synthetic citizen test personas with optional filtering."""
+    all_personas = get_personas()
+    cat_filter = category.strip().lower()
+    scenario_filter = scenario.strip().lower()
+    scheme_filter = scheme_id.strip().lower()
+
+    if cat_filter and cat_filter not in VALID_PERSONA_CATEGORIES:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Invalid category. Expected one of: "
+                "likely_eligible, not_eligible, incomplete, conflicting."
+            ),
+        )
+
+    if scenario_filter and not re.fullmatch(r"[a-z0-9_-]+", scenario_filter):
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid scenario filter. Use letters, digits, underscores, or hyphens.",
+        )
+
+    valid_scheme_ids = {scheme.id for scheme in get_structured_schemes()}
+    if scheme_filter and scheme_filter not in valid_scheme_ids:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown scheme_id '{scheme_filter}'.",
+        )
+
+    filtered: list[dict[str, Any]] = []
+    for persona in all_personas:
+        if cat_filter and persona.category != cat_filter:
+            continue
+        if scenario_filter and (
+            persona.scenario != scenario_filter
+            and scenario_filter not in {tag.lower() for tag in persona.tags}
+        ):
+            continue
+        if scheme_filter and not any(
+            item.scheme_id == scheme_filter for item in persona.expected_scenarios
+        ):
+            continue
+        filtered.append(persona.model_dump(mode="json"))
+
+    return {
+        "total": len(filtered),
+        "total_personas": len(all_personas),
+        "items": filtered,
+        "filters": {
+            "category": cat_filter or None,
+            "scenario": scenario_filter or None,
+            "scheme_id": scheme_filter or None,
+        },
+        "synthetic_notice": (
+            "Synthetic citizen test personas only. Expected scenarios reflect currently "
+            "encoded Module 1 rules and are not official government eligibility decisions."
+        ),
+    }
+
+
+@app.get("/api/personas/{persona_id}")
+def get_persona_detail(persona_id: str) -> dict[str, Any]:
+    """Return a single synthetic citizen persona by id."""
+    persona = get_persona(persona_id.strip())
+    if not persona:
+        raise HTTPException(status_code=404, detail="Synthetic persona not found.")
+    return persona.model_dump(mode="json")
+
+
+@app.get("/api/eligibility/questions")
+def list_eligibility_questions(
+    scheme_ids: str = Query(default="", max_length=400),
+) -> dict[str, Any]:
+    """Return deduplicated, rule-driven questionnaire metadata from Module 1 schemes."""
+    selected_ids: list[str] | None = None
+    if scheme_ids.strip():
+        selected_ids = [item.strip() for item in scheme_ids.split(",") if item.strip()]
+        valid_ids = {scheme.id for scheme in get_structured_schemes()}
+        unknown_ids = [sid for sid in selected_ids if sid not in valid_ids]
+        if unknown_ids:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unknown scheme_id(s): {', '.join(unknown_ids)}.",
+            )
+    questions = get_question_registry(selected_ids)
+    return {
+        "total": len(questions),
+        "items": questions,
+    }
+
+
+@app.post("/api/eligibility/evaluate")
+def evaluate_eligibility_endpoint(request: EligibilityRequest) -> dict[str, Any]:
+    """Deterministically evaluate a citizen profile against Module 1 structured schemes."""
+    try:
+        response = evaluate_eligibility(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return response.model_dump(mode="json")

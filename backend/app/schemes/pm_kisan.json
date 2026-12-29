@@ -1,0 +1,89 @@
+{
+  "id": "pm_kisan",
+  "name": "PM-KISAN Samman Nidhi",
+  "level": "Central",
+  "state": null,
+  "source_url": "https://pmkisan.gov.in/",
+  "additional_source_urls": [
+    "https://www.myscheme.gov.in/schemes/pm-kisan",
+    "https://pib.gov.in/"
+  ],
+  "effective_from": "2019-02-24",
+  "effective_from_note": "Officially launched on 24 February 2019 (PIB / Ministry of Agriculture & Farmers Welfare).",
+  "checked_on": "2026-12-29",
+  "catalog_slug": null,
+  "benefits": [
+    "Financial income support of ₹6,000 per year to eligible landholding farmer families.",
+    "Disbursed in three equal four-monthly installments of ₹2,000 each via Direct Benefit Transfer (DBT) into Aadhaar-seeded bank accounts."
+  ],
+  "rules": [
+    {
+      "field": "owns_cultivable_land",
+      "operator": "eq",
+      "value": true,
+      "explanation": "Only landholding farmer families who own cultivable agricultural land in their name are eligible under PM-KISAN.",
+      "question": "Does your family (husband, wife, or minor children) own cultivable agricultural land in your name?"
+    },
+    {
+      "field": "is_institutional_landholder",
+      "operator": "eq",
+      "value": false,
+      "explanation": "Institutional landholders are explicitly excluded from PM-KISAN benefits.",
+      "question": "Is the agricultural land held by an institution, trust, or organization rather than an individual farmer family?"
+    },
+    {
+      "field": "is_nri",
+      "operator": "eq",
+      "value": false,
+      "explanation": "Non-Resident Indians (NRIs) as per the Income Tax Act, 1961 are excluded from PM-KISAN.",
+      "question": "Are you or the landholding farmer classified as a Non-Resident Indian (NRI)?"
+    },
+    {
+      "field": "is_income_tax_payer",
+      "operator": "eq",
+      "value": false,
+      "explanation": "Any farmer family in which a member paid Income Tax in the last assessment year is excluded under PM-KISAN exclusion criteria.",
+      "question": "Did you or any member of your farmer family pay Income Tax in the last assessment year?"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar_card",
+      "name": "Aadhaar Card",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: UIDAI enrollment/update timelines are not specified as a uniform scheme SLA on pmkisan.gov.in.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "land_ownership_records",
+      "name": "Cultivable Land Ownership Records (7/12 Extract / Khatauni / Khasra)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Land record issuance/mutation timelines depend on state revenue department rules.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "bank_passbook",
+      "name": "Aadhaar-Seeded Bank Account Passbook",
+      "required_status": "mandatory",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: Bank account opening and NPCI Aadhaar-seeding timelines vary by bank.",
+      "waiting_period_source": null
+    }
+  ],
+  "notes_and_exceptions": [
+    "Under PM-KISAN, a 'family' is defined strictly as husband, wife, and minor children.",
+    "e-KYC is compulsory for continued installments (via OTP on pmkisan.gov.in, PM-KISAN Face Auth app, or biometric authentication at a CSC).",
+    "Additional official exclusions that require manual verification: (1) former or present holders of constitutional posts, Ministers, MPs, MLAs/MLCs, Mayors, and District Panchayat Chairpersons; (2) serving or retired Central/State government officers, PSE/autonomous body/regular local body employees (except Class IV / Group D / Multi-Tasking Staff); (3) superannuated/retired pensioners drawing ₹10,000 or more monthly pension (except Class IV / Group D / MTS); (4) practicing Doctors, Engineers, Lawyers, CAs, and Architects registered with professional bodies."
+  ],
+  "unverified_details": [
+    "No uniform national waiting period (in days) is published on pmkisan.gov.in for obtaining land ownership records or bank Aadhaar-seeding.",
+    "State-specific land ownership cut-off verification procedures may vary by state revenue records."
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "id": "ayushman_bharat_pmjay",
+  "name": "Ayushman Bharat PM-JAY",
+  "level": "Central",
+  "state": null,
+  "source_url": "https://pmjay.gov.in/",
+  "additional_source_urls": [
+    "https://beneficiary.nha.gov.in/",
+    "https://pib.gov.in/"
+  ],
+  "effective_from": "2018-09-23",
+  "effective_from_note": "AB PM-JAY launched on 23 September 2018 (PIB); senior citizen 70+ expansion approved separately in 2024.",
+  "checked_on": "2026-12-29",
+  "catalog_slug": "ab-pmjay",
+  "benefits": [
+    "Cashless health cover of up to ₹5,00,000 per eligible family per year for listed secondary and tertiary inpatient care at empanelled hospitals.",
+    "All senior citizens aged 70 and above qualify regardless of income; those in already-covered PM-JAY families receive an additional exclusive top-up cover of up to ₹5,00,000 per year."
+  ],
+  "rules": [
+    {
+      "field": "pmjay_pathway_eligible",
+      "operator": "eq",
+      "value": true,
+      "explanation": "Eligibility under AB PM-JAY applies either universally to all Indian residents aged 70+ (per Aadhaar DOB) OR to households identified under SECC 2011 rural deprivation / urban occupational categories or state-extended beneficiary databases.",
+      "question": "Are you aged 70 or above, OR is your household listed under SECC 2011 / state-notified PM-JAY beneficiary criteria?"
+    }
+  ],
+  "documents": [
+    {
+      "id": "aadhaar_card",
+      "name": "Aadhaar Card (for Identity, Age Verification & e-KYC)",
+      "required_status": "mandatory",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Unverified: UIDAI enrollment/update timelines are not set by NHA.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "ration_card_or_family_id",
+      "name": "Ration Card / State Family ID",
+      "required_status": "conditional",
+      "dependencies": [],
+      "waiting_period_days": null,
+      "waiting_period_note": "Required for linking family composition under SECC/state pathways; timelines vary by state food/civil supplies department.",
+      "waiting_period_source": null
+    },
+    {
+      "id": "caste_or_income_certificate",
+      "name": "Income / Caste Certificate (where required by State Pathway)",
+      "required_status": "conditional",
+      "dependencies": [
+        "aadhaar_card"
+      ],
+      "waiting_period_days": null,
+      "waiting_period_note": "Not required for the universal 70+ senior citizen pathway; waiting period depends on state revenue rules.",
+      "waiting_period_source": null
+    }
+  ],
+  "notes_and_exceptions": [
+    "Universal 70+ pathway (Ayushman Vay Vandana): Every senior citizen aged 70+ (by Aadhaar date of birth) is eligible irrespective of socio-economic status or income.",
+    "Public scheme choice rule for 70+: Seniors already covered under CGHS, ECHS, or CAPF must choose between their existing public health scheme and AB PM-JAY; those with private health insurance or ESIC remain eligible for AB PM-JAY.",
+    "Standard (<70 years) pathway: Covers rural households meeting SECC 2011 deprivation/automatic inclusion criteria, 11 urban worker occupational categories, and state-integrated beneficiary cohorts (e.g., MJPJAY convergence in Maharashtra).",
+    "Exact eligibility lookup must be verified on beneficiary.nha.gov.in, the Ayushman App, or via an Ayushman Mitra / CSC."
+  ],
+  "unverified_details": [
+    "Card approval and state-specific ration-card convergence verification timelines vary by State Health Agency (SHA) and are not published as a uniform statutory day limit."
+  ]
+}
