@@ -20,6 +20,10 @@ export function setCloudStatus(message: string) {
   window.dispatchEvent(new Event("sevarth-storage"));
 }
 
+export function clearCloudSyncStatus() {
+  setCloudStatus("Guest Mode active.");
+}
+
 function getWorkspace(userMetadata: Record<string, unknown> | undefined) {
   const value = userMetadata?.sevarth_workspace;
   return value && typeof value === "object" && !Array.isArray(value)
@@ -42,7 +46,7 @@ export function syncWorkspaceValue(
   value: unknown,
 ): Promise<CloudResult> {
   const run = syncQueue.then(() => _performSync(key, value));
-  syncQueue = run.catch(() => {});
+  syncQueue = run.catch(() => { });
   return run;
 }
 
@@ -90,7 +94,17 @@ async function _performSync(
   }
 }
 
-export async function restoreWorkspace(): Promise<string> {
+let restoreInFlight: Promise<string> | null = null;
+
+export function restoreWorkspace(): Promise<string> {
+  if (restoreInFlight) return restoreInFlight;
+  restoreInFlight = _performRestoreWorkspace().finally(() => {
+    restoreInFlight = null;
+  });
+  return restoreInFlight;
+}
+
+async function _performRestoreWorkspace(): Promise<string> {
   const client = getSupabaseBrowserClient();
   if (!client) {
     const message = "Guest Mode active.";
