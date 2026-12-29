@@ -16,9 +16,17 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from .clarification_models import ClarifyRequest
 from .eligibility import evaluate_eligibility, get_question_registry
 from .eligibility_models import EligibilityRequest
+from .evaluation import run_evaluation
+from .evaluation_models import EvaluationRunRequest
+from .followups import reevaluate_after_clarification
 from .personas import get_persona, get_personas
+from .readiness import assess_readiness
+from .readiness_models import ReadinessRequest
+from .roadmap import build_document_roadmap
+from .roadmap_models import RoadmapRequest
 from .scheme_rules import get_structured_schemes
 
 
@@ -986,6 +994,48 @@ def evaluate_eligibility_endpoint(request: EligibilityRequest) -> dict[str, Any]
     """Deterministically evaluate a citizen profile against Module 1 structured schemes."""
     try:
         response = evaluate_eligibility(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return response.model_dump(mode="json")
+
+
+@app.post("/api/eligibility/clarify")
+def clarify_eligibility_endpoint(request: ClarifyRequest) -> dict[str, Any]:
+    """Apply citizen clarifications/conflict resolutions and re-run eligibility evaluation."""
+    try:
+        response = reevaluate_after_clarification(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return response.model_dump(mode="json")
+
+
+@app.post("/api/roadmap")
+def roadmap_endpoint(request: RoadmapRequest) -> dict[str, Any]:
+    """Generate a topological document acquisition roadmap for selected schemes."""
+    try:
+        response = build_document_roadmap(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return response.model_dump(mode="json")
+
+
+@app.post("/api/readiness")
+def readiness_endpoint(request: ReadinessRequest) -> dict[str, Any]:
+    """Assess application preparation readiness and risk for selected schemes."""
+    try:
+        response = assess_readiness(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return response.model_dump(mode="json")
+
+
+@app.post("/api/evaluation/run")
+def evaluation_run_endpoint(
+    request: EvaluationRunRequest | None = None,
+) -> dict[str, Any]:
+    """Run the production engines against synthetic personas and return measured metrics."""
+    try:
+        response = run_evaluation(request or EvaluationRunRequest())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return response.model_dump(mode="json")

@@ -2,12 +2,21 @@
 
 import Link from "next/link";
 import type {
+  CitizenProfileInput,
+  ClarificationAnswer,
   ConditionResult,
+  ConflictHistoryEntry,
+  EligibilityQuestion,
   EligibilityResponse,
   ExpectedStatus,
+  FieldConflict,
+  PersonaDocumentHeld,
   PersonaScalar,
+  ResolvedConflictInput,
   SchemeEligibilityResult,
 } from "../lib/types";
+import { ClarifyPanel } from "./clarify-panel";
+import { RoadmapPanel } from "./roadmap-panel";
 
 const STATUS_BADGE: Record<
   ExpectedStatus,
@@ -235,16 +244,41 @@ function SchemeResultCard({
 
 export function CheckResults({
   response,
+  profile,
+  questions,
+  conflicts,
+  conflictHistory,
+  resolvedFieldsBanner,
+  clarifyOpen,
+  clarifyFocusFields,
+  clarifyError,
+  personaDocuments,
   busy,
   onEditAnswers,
-  onCompleteFields,
+  onOpenClarify,
+  onCloseClarify,
+  onSubmitClarifications,
   onResolveConflict,
   onStartOver,
 }: {
   response: EligibilityResponse;
+  profile: CitizenProfileInput;
+  questions: EligibilityQuestion[];
+  conflicts: FieldConflict[];
+  conflictHistory: ConflictHistoryEntry[];
+  resolvedFieldsBanner: string[];
+  clarifyOpen: boolean;
+  clarifyFocusFields: string[];
+  clarifyError: string;
+  personaDocuments: PersonaDocumentHeld[];
   busy: boolean;
   onEditAnswers: () => void;
-  onCompleteFields: (fields: string[]) => void;
+  onOpenClarify: (fields: string[]) => void;
+  onCloseClarify: () => void;
+  onSubmitClarifications: (
+    answers: ClarificationAnswer[],
+    resolvedConflicts: ResolvedConflictInput[],
+  ) => void;
   onResolveConflict: (field: string, chosenValue: PersonaScalar) => void;
   onStartOver: () => void;
 }) {
@@ -287,145 +321,179 @@ export function CheckResults({
 
   return (
     <section aria-label="Eligibility Evaluation Results" className="flex flex-col gap-6">
-      <div className="rounded border border-gov-primary/40 bg-gov-sky/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold uppercase tracking-wide text-navy">
-            Preliminary Rule-Based Assessment
-          </span>
-          <p className="text-sm text-navy font-medium">
-            {response.guidance_disclaimer}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onEditAnswers}
-            className="px-3.5 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light text-xs font-semibold cursor-pointer"
-          >
-            Edit Answers
-          </button>
-          <button
-            type="button"
-            onClick={onStartOver}
-            className="px-3.5 py-2 rounded border border-gov-grey bg-light-surface text-navy hover:bg-gov-light text-xs font-semibold cursor-pointer"
-          >
-            Start Over
-          </button>
-        </div>
-      </div>
-
-      {/* Summary Counts */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="rounded border border-gov-grey bg-light-surface p-4">
-          <div className="text-2xl font-bold text-navy">{summary.total_evaluated}</div>
-          <div className="text-xs font-medium text-gov-text">Schemes Evaluated</div>
-        </div>
-        <div className="rounded border border-light-secondary/50 bg-success-container/50 p-4">
-          <div className="text-2xl font-bold text-on-success-container">
-            {summary.likely_eligible}
-          </div>
-          <div className="text-xs font-medium text-on-success-container">
-            Likely Eligible
-          </div>
-        </div>
-        <div className="rounded border border-warning/40 bg-warning-container/60 p-4">
-          <div className="text-2xl font-bold text-on-warning-container">
-            {summary.incomplete}
-          </div>
-          <div className="text-xs font-medium text-on-warning-container">
-            Needs More Info
-          </div>
-        </div>
-        <div className="rounded border border-light-error/40 bg-light-error-container/60 p-4">
-          <div className="text-2xl font-bold text-light-on-error-container">
-            {summary.conflicting}
-          </div>
-          <div className="text-xs font-medium text-light-on-error-container">
-            Conflicting
-          </div>
-        </div>
-        <div className="rounded border border-gov-grey bg-gov-light p-4">
-          <div className="text-2xl font-bold text-navy">{summary.not_eligible}</div>
-          <div className="text-xs font-medium text-gov-text">Not Eligible</div>
-        </div>
-      </div>
-
-      {/* Global Follow-up Action Banner */}
-      {response.follow_up_questions.length > 0 && (
-        <div className="rounded border border-gov-grey bg-light-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <strong className="text-sm text-navy block">
-              {response.follow_up_questions.length} follow-up question
-              {response.follow_up_questions.length === 1 ? "" : "s"} can refine your results
-            </strong>
-            <span className="text-xs text-gov-text">
-              Answer missing fields or resolve conflicts and re-evaluate in one click.
+      <div className="no-print flex flex-col gap-6">
+        <div className="rounded border border-gov-primary/40 bg-gov-sky/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-semibold uppercase tracking-wide text-navy">
+              Preliminary Rule-Based Assessment
             </span>
+            <p className="text-sm text-navy font-medium">
+              {response.guidance_disclaimer}
+            </p>
           </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              onCompleteFields(response.follow_up_questions.map((q) => q.field))
-            }
-            className="px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
-          >
-            Complete Missing Information
-          </button>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onEditAnswers}
+              className="px-3.5 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light text-xs font-semibold cursor-pointer"
+            >
+              Edit Answers
+            </button>
+            <button
+              type="button"
+              onClick={onStartOver}
+              className="px-3.5 py-2 rounded border border-gov-grey bg-light-surface text-navy hover:bg-gov-light text-xs font-semibold cursor-pointer"
+            >
+              Start Over
+            </button>
+          </div>
         </div>
-      )}
 
-      {/* Four Priority Groups */}
-      {groups.map((group) => (
-        <div key={group.key} className="flex flex-col gap-3">
-          <div className="border-b border-gov-grey pb-2">
-            <h2 className="font-headline text-xl font-semibold text-navy">
-              {group.title} ({group.items.length})
-            </h2>
-            <p className="text-xs text-gov-text mt-0.5">{group.description}</p>
+        {resolvedFieldsBanner.length > 0 && (
+          <div className="rounded border border-light-secondary bg-success-container/60 p-4 text-xs font-medium text-on-success-container">
+            <strong>Updated &amp; re-evaluated:</strong> Resolved{" "}
+            {resolvedFieldsBanner.join(", ")}.{" "}
+            {response.follow_up_questions.length > 0
+              ? `${response.follow_up_questions.length} follow-up question(s) still remain.`
+              : "All currently needed follow-up questions are resolved."}
           </div>
-          {group.items.length === 0 ? (
-            <div className="rounded border border-dashed border-gov-grey bg-light-surface p-5 text-sm text-gov-text">
-              No schemes in this category for your current answers.
+        )}
+
+        {/* Summary Counts */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="rounded border border-gov-grey bg-light-surface p-4">
+            <div className="text-2xl font-bold text-navy">{summary.total_evaluated}</div>
+            <div className="text-xs font-medium text-gov-text">Schemes Evaluated</div>
+          </div>
+          <div className="rounded border border-light-secondary/50 bg-success-container/50 p-4">
+            <div className="text-2xl font-bold text-on-success-container">
+              {summary.likely_eligible}
             </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {group.items.map((item) => (
+            <div className="text-xs font-medium text-on-success-container">
+              Likely Eligible
+            </div>
+          </div>
+          <div className="rounded border border-warning/40 bg-warning-container/60 p-4">
+            <div className="text-2xl font-bold text-on-warning-container">
+              {summary.incomplete}
+            </div>
+            <div className="text-xs font-medium text-on-warning-container">
+              Needs More Info
+            </div>
+          </div>
+          <div className="rounded border border-light-error/40 bg-light-error-container/60 p-4">
+            <div className="text-2xl font-bold text-light-on-error-container">
+              {summary.conflicting}
+            </div>
+            <div className="text-xs font-medium text-light-on-error-container">
+              Conflicting
+            </div>
+          </div>
+          <div className="rounded border border-gov-grey bg-gov-light p-4">
+            <div className="text-2xl font-bold text-navy">{summary.not_eligible}</div>
+            <div className="text-xs font-medium text-gov-text">Not Eligible</div>
+          </div>
+        </div>
+
+        {/* Global Follow-up Action Banner */}
+        {response.follow_up_questions.length > 0 && !clarifyOpen && (
+          <div className="rounded border border-gov-grey bg-light-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <strong className="text-sm text-navy block">
+                {response.follow_up_questions.length} follow-up question
+                {response.follow_up_questions.length === 1 ? "" : "s"} can refine your results
+              </strong>
+              <span className="text-xs text-gov-text">
+                Answer missing fields or confirm conflicts right here—no need to restart.
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                onOpenClarify(response.follow_up_questions.map((q) => q.field))
+              }
+              className="px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
+            >
+              Complete Information
+            </button>
+          </div>
+        )}
+
+        {/* Inline Module 5 Clarification Panel */}
+        {clarifyOpen && response.follow_up_questions.length > 0 && (
+          <ClarifyPanel
+            evaluation={response}
+            questions={questions}
+            conflicts={conflicts}
+            conflictHistory={conflictHistory}
+            busy={busy}
+            error={clarifyError}
+            focusFields={clarifyFocusFields}
+            onSubmitClarifications={onSubmitClarifications}
+            onClose={onCloseClarify}
+          />
+        )}
+
+        {/* Four Priority Groups */}
+        {groups.map((group) => (
+          <div key={group.key} className="flex flex-col gap-3">
+            <div className="border-b border-gov-grey pb-2">
+              <h2 className="font-headline text-xl font-semibold text-navy">
+                {group.title} ({group.items.length})
+              </h2>
+              <p className="text-xs text-gov-text mt-0.5">{group.description}</p>
+            </div>
+            {group.items.length === 0 ? (
+              <div className="rounded border border-dashed border-gov-grey bg-light-surface p-5 text-sm text-gov-text">
+                No schemes in this category for your current answers.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {group.items.map((item) => (
+                  <SchemeResultCard
+                    key={item.scheme_id}
+                    item={item}
+                    busy={busy}
+                    onCompleteFields={onOpenClarify}
+                    onResolveConflict={onResolveConflict}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+
+        {/* Other-State Schemes (when citizen clearly resides outside Maharashtra) */}
+        {grouped.not_applicable.length > 0 && (
+          <details className="rounded border border-gov-grey bg-light-surface p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-navy">
+              State Schemes Outside Your Reported State ({grouped.not_applicable.length})
+            </summary>
+            <p className="text-xs text-gov-text mt-1 mb-3">
+              These Maharashtra State schemes were not evaluated as applicable because your reported state of residence is outside Maharashtra.
+            </p>
+            <div className="flex flex-col gap-3">
+              {grouped.not_applicable.map((item) => (
                 <SchemeResultCard
                   key={item.scheme_id}
                   item={item}
                   busy={busy}
-                  onCompleteFields={onCompleteFields}
+                  onCompleteFields={onOpenClarify}
                   onResolveConflict={onResolveConflict}
                 />
               ))}
             </div>
-          )}
-        </div>
-      ))}
+          </details>
+        )}
+      </div>
 
-      {/* Other-State Schemes (when citizen clearly resides outside Maharashtra) */}
-      {grouped.not_applicable.length > 0 && (
-        <details className="rounded border border-gov-grey bg-light-surface p-4">
-          <summary className="cursor-pointer text-sm font-semibold text-navy">
-            State Schemes Outside Your Reported State ({grouped.not_applicable.length})
-          </summary>
-          <p className="text-xs text-gov-text mt-1 mb-3">
-            These Maharashtra State schemes were not evaluated as applicable because your reported state of residence is outside Maharashtra.
-          </p>
-          <div className="flex flex-col gap-3">
-            {grouped.not_applicable.map((item) => (
-              <SchemeResultCard
-                key={item.scheme_id}
-                item={item}
-                busy={busy}
-                onCompleteFields={onCompleteFields}
-                onResolveConflict={onResolveConflict}
-              />
-            ))}
-          </div>
-        </details>
-      )}
+      {/* Module 6 Personalized Document Dependency Roadmap + Printable Checklist */}
+      <RoadmapPanel
+        profile={profile}
+        evaluatedSchemes={response.results}
+        personaDocuments={personaDocuments}
+      />
     </section>
   );
 }

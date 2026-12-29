@@ -133,7 +133,13 @@ export function ProfileClient() {
     const name = documentName.trim();
     if (!name) return;
     const next: CitizenDocument[] = [
-      { id: crypto.randomUUID(), name, status: documentStatus },
+      {
+        id: crypto.randomUUID(),
+        name,
+        status: documentStatus,
+        vault_status: documentStatus === "Have it" ? "held" : "missing",
+        verified: false,
+      },
       ...documents,
     ];
     setDocuments(next);
@@ -172,6 +178,9 @@ export function ProfileClient() {
           name: res.document_name,
           status: "Have it",
           summary: res.summary,
+          vault_status: "uploaded",
+          uploaded_at: new Date().toISOString(),
+          verified: false,
         },
         ...documents,
       ];
@@ -497,21 +506,32 @@ export function ProfileClient() {
                     Scan documents with OCR or add them manually to auto-check scheme checklists and improve suggestions.
                   </p>
                 </div>
-                {!isGuest && (
-                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-navy text-on-navy hover:bg-gov-primary text-xs font-semibold cursor-pointer">
-                    <span className="material-symbols-outlined text-base" aria-hidden="true">
-                      document_scanner
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/check"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light text-xs font-semibold"
+                  >
+                    <span>Eligibility &amp; Roadmap</span>
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                      arrow_forward
                     </span>
-                    <span>{ocrBusy ? "Scanning..." : "Scan Document (OCR)"}</span>
-                    <input
-                      type="file"
-                      accept="image/*,.pdf"
-                      disabled={ocrBusy}
-                      onChange={(e) => void handleOcrUpload(e)}
-                      className="sr-only"
-                    />
-                  </label>
-                )}
+                  </Link>
+                  {!isGuest && (
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-navy text-on-navy hover:bg-gov-primary text-xs font-semibold cursor-pointer">
+                      <span className="material-symbols-outlined text-base" aria-hidden="true">
+                        document_scanner
+                      </span>
+                      <span>{ocrBusy ? "Scanning..." : "Scan Document (OCR)"}</span>
+                      <input
+                        type="file"
+                        accept="image/*,.pdf"
+                        disabled={ocrBusy}
+                        onChange={(e) => void handleOcrUpload(e)}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
+                </div>
               </div>
 
               {isGuest ? (

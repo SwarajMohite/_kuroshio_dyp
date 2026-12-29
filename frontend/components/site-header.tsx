@@ -27,6 +27,7 @@ export function SiteHeader() {
 
   const isBrowse = pathname === "/";
   const isCheck = pathname.startsWith("/check");
+  const isEval = pathname.startsWith("/evaluation");
   const isSahayak = pathname.startsWith("/sahayak") || pathname.startsWith("/schemes");
   const isProfile = pathname.startsWith("/profile");
 
@@ -225,6 +226,17 @@ export function SiteHeader() {
               }`}
             >
               Citizen Profile
+            </Link>
+            <Link
+              href="/evaluation"
+              aria-current={isEval ? "page" : undefined}
+              className={`flex min-h-11 items-center justify-center px-2 py-2 text-center text-xs sm:px-4 sm:py-3 sm:text-sm border-b-4 whitespace-normal sm:whitespace-nowrap transition-colors ${
+                isEval
+                  ? "border-gov-teal font-semibold text-on-gov-primary"
+                  : "border-transparent hover:bg-navy font-medium text-on-gov-primary"
+              }`}
+            >
+              Evaluation Report
             </Link>
           </div>
         </nav>

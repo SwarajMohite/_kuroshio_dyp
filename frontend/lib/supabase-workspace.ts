@@ -3,6 +3,7 @@ import {
   CLOUD_STATUS_KEY,
   DOCUMENTS_KEY,
   PROFILE_KEY,
+  ROADMAP_PROGRESS_KEY,
   SAVED_AI_KEY,
   SAVED_KEY,
   getChecklists,
@@ -28,8 +29,16 @@ function getWorkspace(userMetadata: Record<string, unknown> | undefined) {
 
 let syncQueue: Promise<unknown> = Promise.resolve();
 
+export type WorkspaceSyncKey =
+  | "profile"
+  | "documents"
+  | "savedSchemes"
+  | "checklists"
+  | "savedResponses"
+  | "roadmapProgress";
+
 export function syncWorkspaceValue(
-  key: "profile" | "documents" | "savedSchemes" | "checklists" | "savedResponses",
+  key: WorkspaceSyncKey,
   value: unknown,
 ): Promise<CloudResult> {
   const run = syncQueue.then(() => _performSync(key, value));
@@ -38,7 +47,7 @@ export function syncWorkspaceValue(
 }
 
 async function _performSync(
-  key: "profile" | "documents" | "savedSchemes" | "checklists" | "savedResponses",
+  key: WorkspaceSyncKey,
   value: unknown,
 ): Promise<CloudResult> {
   const client = getSupabaseBrowserClient();
@@ -138,6 +147,12 @@ export async function restoreWorkspace(): Promise<string> {
     }
     if (workspace.documents !== undefined) {
       window.localStorage.setItem(DOCUMENTS_KEY, JSON.stringify(workspace.documents));
+    }
+    if (workspace.roadmapProgress !== undefined) {
+      window.localStorage.setItem(
+        ROADMAP_PROGRESS_KEY,
+        JSON.stringify(workspace.roadmapProgress),
+      );
     }
 
     if (

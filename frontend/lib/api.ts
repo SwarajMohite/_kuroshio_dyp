@@ -1,12 +1,20 @@
 import type {
   ChatResponse,
+  ClarifyRequest,
+  ClarifyResponse,
   EligibilityRequest,
   EligibilityResponse,
+  EvaluationRunRequest,
+  EvaluationRunResponse,
   OcrResponse,
   Persona,
   PersonaFilterParams,
   PersonaListResponse,
   QuestionRegistryResponse,
+  ReadinessRequest,
+  ReadinessResponse,
+  RoadmapRequest,
+  RoadmapResponse,
   Scheme,
   SchemeGuide,
   SchemeMeta,
@@ -119,5 +127,33 @@ export function evaluateEligibility(payload: EligibilityRequest) {
   return request<EligibilityResponse>("/api/eligibility/evaluate", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export function clarifyEligibility(payload: ClarifyRequest) {
+  return request<ClarifyResponse>("/api/eligibility/clarify", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchDocumentRoadmap(payload: RoadmapRequest) {
+  return request<RoadmapResponse>("/api/roadmap", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function assessReadiness(payload: ReadinessRequest) {
+  return request<ReadinessResponse>("/api/readiness", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runEvaluationSuite(payload?: EvaluationRunRequest) {
+  return request<EvaluationRunResponse>("/api/evaluation/run", {
+    method: "POST",
+    body: JSON.stringify(payload ?? {}),
   });
 }

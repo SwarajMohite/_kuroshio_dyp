@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -112,6 +112,8 @@ class FieldConflict(BaseModel):
     document_source: str | None = None
     resolved: bool = False
     resolved_value: RuleScalar | None = None
+    resolved_at: datetime | None = None
+    resolution_source: str | None = None
 
     @model_validator(mode="after")
     def validate_conflict_structure(self) -> "FieldConflict":

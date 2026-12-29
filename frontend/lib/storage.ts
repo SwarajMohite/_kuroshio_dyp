@@ -3,11 +3,16 @@ export const CHECKLIST_KEY = "sevarth:v1:checklists";
 export const SAVED_AI_KEY = "sevarth:v1:saved-ai-responses";
 export const PROFILE_KEY = "sevarth:v1:profile";
 export const DOCUMENTS_KEY = "sevarth:v1:documents";
+export const ROADMAP_PROGRESS_KEY = "sevarth:v1:roadmap-progress";
 export const CLOUD_STATUS_KEY = "sevarth:v1:cloud-status";
 export const EMPTY_SAVED_SCHEMES: string[] = [];
 export const EMPTY_DOCUMENTS: CitizenDocument[] = [];
 export const EMPTY_CHECKLISTS: SavedChecklist[] = [];
 export const EMPTY_SAVED_AI: SavedAiResponse[] = [];
+export const EMPTY_ROADMAP_PROGRESS: RoadmapProgressState = {
+  statuses: {},
+  notes: {},
+};
 export const EMPTY_PROFILE: CitizenProfile = {
   name: "",
   phone: "",
@@ -76,6 +81,28 @@ export type CitizenDocument = {
   name: string;
   status: "Have it" | "Need to get";
   summary?: string;
+  document_id?: string;
+  vault_status?:
+    | "held"
+    | "missing"
+    | "uploaded"
+    | "under_review"
+    | "verified"
+    | "expired"
+    | "rejected";
+  uploaded_at?: string;
+  verified?: boolean;
+  expiry_date?: string | null;
+  associated_schemes?: string[];
+  notes?: string;
+};
+
+export type RoadmapProgressState = {
+  statuses: Record<
+    string,
+    "completed" | "available" | "blocked" | "in_progress" | "needs_review"
+  >;
+  notes: Record<string, string>;
 };
 
 export const getSavedSchemes = () => readValue<string[]>(SAVED_KEY, []);
@@ -99,3 +126,7 @@ export const setProfile = (value: CitizenProfile) => writeValue(PROFILE_KEY, val
 export const getDocuments = () => readValue<CitizenDocument[]>(DOCUMENTS_KEY, []);
 export const setDocuments = (value: CitizenDocument[]) =>
   writeValue(DOCUMENTS_KEY, value);
+export const getRoadmapProgress = () =>
+  readValue<RoadmapProgressState>(ROADMAP_PROGRESS_KEY, EMPTY_ROADMAP_PROGRESS);
+export const setRoadmapProgress = (value: RoadmapProgressState) =>
+  writeValue(ROADMAP_PROGRESS_KEY, value);

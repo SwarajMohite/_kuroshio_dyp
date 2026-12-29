@@ -1,0 +1,326 @@
+{
+  "description": "Expected applicable mandatory document IDs per persona-scheme pair derived strictly from Module 1 definitions.",
+  "fixtures": {
+    "asha_deshmukh_ladki_bahin": {
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ],
+      "pm_ujjwala_2": [
+        "aadhaar_card",
+        "pmuy_kyc_form",
+        "ration_card_or_family_doc",
+        "adult_family_aadhaar_copies",
+        "bank_passbook",
+        "deprivation_declaration"
+      ],
+      "panjabrao_deshmukh_hostel": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "income_certificate",
+        "ssc_hsc_marksheets",
+        "cap_allotment_letter",
+        "hostel_residence_proof",
+        "bank_passbook",
+        "two_child_family_undertaking"
+      ]
+    },
+    "ramesh_patil_pm_kisan": {
+      "pm_kisan": [
+        "aadhaar_card",
+        "land_ownership_records",
+        "bank_passbook"
+      ],
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ]
+    },
+    "kavita_shinde_ujjwala": {
+      "pm_ujjwala_2": [
+        "aadhaar_card",
+        "pmuy_kyc_form",
+        "ration_card_or_family_doc",
+        "adult_family_aadhaar_copies",
+        "bank_passbook",
+        "deprivation_declaration"
+      ],
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ],
+      "cmegp_maharashtra": [
+        "aadhaar_card",
+        "pan_card",
+        "domicile_certificate",
+        "education_certificate",
+        "project_report_dpr",
+        "machinery_quotations",
+        "undertaking_form",
+        "passport_photo",
+        "caste_certificate"
+      ]
+    },
+    "rohan_kulkarni_panjabrao": {
+      "panjabrao_deshmukh_hostel": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "income_certificate",
+        "ssc_hsc_marksheets",
+        "cap_allotment_letter",
+        "hostel_residence_proof",
+        "bank_passbook",
+        "two_child_family_undertaking"
+      ],
+      "rajarshi_shahu_merit_sc": [
+        "aadhaar_card",
+        "caste_certificate",
+        "domicile_certificate",
+        "class_10_marksheet",
+        "school_leaving_certificate",
+        "college_admission_certificate"
+      ]
+    },
+    "sneha_kamble_shahu_merit": {
+      "rajarshi_shahu_merit_sc": [
+        "aadhaar_card",
+        "caste_certificate",
+        "domicile_certificate",
+        "class_10_marksheet",
+        "school_leaving_certificate",
+        "college_admission_certificate"
+      ],
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ]
+    },
+    "vikram_jadhav_cmegp": {
+      "cmegp_maharashtra": [
+        "aadhaar_card",
+        "pan_card",
+        "domicile_certificate",
+        "education_certificate",
+        "project_report_dpr",
+        "machinery_quotations",
+        "undertaking_form",
+        "passport_photo",
+        "caste_certificate"
+      ],
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ]
+    },
+    "prabhakar_joshi_solar_health": {
+      "pm_surya_ghar": [
+        "identity_proof",
+        "address_proof",
+        "electricity_bill",
+        "roof_ownership_proof",
+        "bank_passbook"
+      ],
+      "ayushman_bharat_pmjay": [
+        "aadhaar_card"
+      ],
+      "cmegp_maharashtra": [
+        "aadhaar_card",
+        "pan_card",
+        "domicile_certificate",
+        "education_certificate",
+        "project_report_dpr",
+        "machinery_quotations",
+        "undertaking_form",
+        "passport_photo"
+      ]
+    },
+    "ananya_more_age_ineligible": {
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ],
+      "pm_ujjwala_2": [
+        "aadhaar_card",
+        "pmuy_kyc_form",
+        "ration_card_or_family_doc",
+        "adult_family_aadhaar_copies",
+        "bank_passbook",
+        "deprivation_declaration"
+      ]
+    },
+    "sunita_sawant_income_exceeded": {
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ],
+      "panjabrao_deshmukh_hostel": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "income_certificate",
+        "ssc_hsc_marksheets",
+        "cap_allotment_letter",
+        "hostel_residence_proof",
+        "bank_passbook",
+        "two_child_family_undertaking"
+      ]
+    },
+    "ganesh_wagh_failed_condition": {
+      "rajarshi_shahu_merit_sc": [
+        "aadhaar_card",
+        "caste_certificate",
+        "domicile_certificate",
+        "class_10_marksheet",
+        "school_leaving_certificate",
+        "college_admission_certificate"
+      ]
+    },
+    "mahesh_chavan_existing_benefit": {
+      "pm_surya_ghar": [
+        "identity_proof",
+        "address_proof",
+        "electricity_bill",
+        "roof_ownership_proof",
+        "bank_passbook"
+      ],
+      "cmegp_maharashtra": [
+        "aadhaar_card",
+        "pan_card",
+        "domicile_certificate",
+        "education_certificate",
+        "project_report_dpr",
+        "machinery_quotations",
+        "undertaking_form",
+        "passport_photo"
+      ],
+      "pm_kisan": [
+        "aadhaar_card",
+        "land_ownership_records",
+        "bank_passbook"
+      ]
+    },
+    "meera_bhosale_missing_income": {
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ]
+    },
+    "suresh_gaikwad_missing_land": {
+      "pm_kisan": [
+        "aadhaar_card",
+        "land_ownership_records",
+        "bank_passbook"
+      ]
+    },
+    "nikhil_pawar_missing_student": {
+      "panjabrao_deshmukh_hostel": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "income_certificate",
+        "ssc_hsc_marksheets",
+        "cap_allotment_letter",
+        "hostel_residence_proof",
+        "bank_passbook",
+        "two_child_family_undertaking"
+      ],
+      "rajarshi_shahu_merit_sc": [
+        "aadhaar_card",
+        "caste_certificate",
+        "domicile_certificate",
+        "class_10_marksheet",
+        "school_leaving_certificate",
+        "college_admission_certificate"
+      ]
+    },
+    "pooja_mane_multi_unknown": {
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ],
+      "pm_surya_ghar": [
+        "identity_proof",
+        "address_proof",
+        "electricity_bill",
+        "roof_ownership_proof",
+        "bank_passbook"
+      ],
+      "pm_ujjwala_2": [
+        "aadhaar_card",
+        "pmuy_kyc_form",
+        "ration_card_or_family_doc",
+        "adult_family_aadhaar_copies",
+        "bank_passbook",
+        "deprivation_declaration"
+      ],
+      "ayushman_bharat_pmjay": [
+        "aadhaar_card"
+      ]
+    },
+    "rekha_salunkhe_conflict_income": {
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ]
+    },
+    "dipak_shinde_conflict_age": {
+      "cmegp_maharashtra": [
+        "aadhaar_card",
+        "pan_card",
+        "domicile_certificate",
+        "education_certificate",
+        "project_report_dpr",
+        "machinery_quotations",
+        "undertaking_form",
+        "passport_photo"
+      ]
+    },
+    "priya_nair_conflict_state": {
+      "majhi_ladki_bahin": [
+        "aadhaar_card",
+        "domicile_certificate",
+        "bank_passbook",
+        "passport_photo",
+        "affirmation_letter"
+      ],
+      "cmegp_maharashtra": [
+        "aadhaar_card",
+        "pan_card",
+        "domicile_certificate",
+        "education_certificate",
+        "project_report_dpr",
+        "machinery_quotations",
+        "undertaking_form",
+        "passport_photo"
+      ]
+    }
+  }
+}
