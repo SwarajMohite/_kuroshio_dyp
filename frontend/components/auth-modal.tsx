@@ -2,10 +2,17 @@
 
 import { FormEvent, useState } from "react";
 import { useAuth } from "../lib/auth-context";
+import { getSupabaseConfigError } from "../lib/supabase";
 
 export function AuthModal() {
-  const { authModalOpen, authModalReason, closeAuthModal, signIn, signUp } =
-    useAuth();
+  const {
+    authModalOpen,
+    authModalReason,
+    closeAuthModal,
+    signIn,
+    signUp,
+    resendConfirmation,
+  } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -13,26 +20,52 @@ export function AuthModal() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [canResendConfirmation, setCanResendConfirmation] = useState(false);
 
   if (!authModalOpen) return null;
+
+  const configError = getSupabaseConfigError();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setInfo("");
+    setCanResendConfirmation(false);
     setBusy(true);
     try {
       if (mode === "signin") {
         const res = await signIn(email.trim(), password);
         if (res.error) setError(res.error);
+        if (res.needsEmailConfirmation) setCanResendConfirmation(true);
       } else {
         const res = await signUp(email.trim(), password, fullName.trim());
-        if (res.error) setError(res.error);
-        else if (res.needsEmailConfirmation) {
+        if (res.error) {
+          setError(res.error);
+        } else if (res.needsEmailConfirmation) {
           setInfo(
             "Verification email sent. Confirm your email address, then sign in.",
           );
+          setCanResendConfirmation(true);
         }
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResend() {
+    if (!email.trim()) {
+      setError("Enter your email address first to resend verification.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const res = await resendConfirmation(email.trim());
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setInfo("Verification email re-sent. Check your inbox and spam folder.");
       }
     } finally {
       setBusy(false);
@@ -58,9 +91,14 @@ export function AuthModal() {
           </div>
           <button
             type="button"
-            onClick={closeAuthModal}
+            onClick={() => {
+              setError("");
+              setInfo("");
+              setCanResendConfirmation(false);
+              closeAuthModal();
+            }}
             aria-label="Close dialog"
-            className="text-gov-sky hover:text-on-navy p-1 rounded"
+            className="text-gov-sky hover:text-on-navy p-1 rounded cursor-pointer"
           >
             <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
@@ -72,6 +110,15 @@ export function AuthModal() {
               "Guest Mode lets you browse schemes, use Sahayak AI, and save checklists locally. Sign in to save personal details & your Document Vault in Supabase."}
           </div>
 
+          {configError && (
+            <div
+              role="alert"
+              className="p-3 rounded bg-warning-container text-on-warning-container border border-warning/40 text-xs font-medium"
+            >
+              <strong>Missing Supabase Configuration:</strong> {configError}
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-1 p-1 rounded bg-gov-light border border-gov-grey">
             <button
               type="button"
@@ -79,8 +126,9 @@ export function AuthModal() {
                 setMode("signin");
                 setError("");
                 setInfo("");
+                setCanResendConfirmation(false);
               }}
-              className={`py-2 rounded text-sm font-semibold transition-colors ${
+              className={`py-2 rounded text-sm font-semibold transition-colors cursor-pointer ${
                 mode === "signin"
                   ? "bg-gov-primary text-on-gov-primary"
                   : "text-gov-text hover:bg-light-surface"
@@ -94,8 +142,9 @@ export function AuthModal() {
                 setMode("signup");
                 setError("");
                 setInfo("");
+                setCanResendConfirmation(false);
               }}
-              className={`py-2 rounded text-sm font-semibold transition-colors ${
+              className={`py-2 rounded text-sm font-semibold transition-colors cursor-pointer ${
                 mode === "signup"
                   ? "bg-gov-primary text-on-gov-primary"
                   : "text-gov-text hover:bg-light-surface"
@@ -114,6 +163,17 @@ export function AuthModal() {
             <div className="p-3 rounded bg-success-container text-on-success-container text-sm font-medium">
               {info}
             </div>
+          )}
+
+          {canResendConfirmation && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleResend()}
+              className="self-start text-xs font-semibold text-gov-primary hover:underline cursor-pointer disabled:opacity-50"
+            >
+              Resend verification email →
+            </button>
           )}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -167,8 +227,8 @@ export function AuthModal() {
 
             <button
               type="submit"
-              disabled={busy}
-              className="mt-2 h-11 px-5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy disabled:opacity-60 font-semibold transition-colors"
+              disabled={busy || Boolean(configError)}
+              className="mt-2 h-11 px-5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy disabled:opacity-60 font-semibold transition-colors cursor-pointer"
             >
               {busy
                 ? "Please wait..."

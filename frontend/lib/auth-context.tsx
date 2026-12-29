@@ -10,8 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { getSupabaseBrowserClient } from "./supabase";
-import { restoreWorkspace } from "./supabase-workspace";
+import { getSupabaseBrowserClient, getSupabaseConfigError } from "./supabase";
+import { clearCloudSyncStatus, restoreWorkspace } from "./supabase-workspace";
 
 export type Language =
   | "en"
@@ -40,6 +40,11 @@ export const SUPPORTED_LANGUAGES: Array<{ code: Language; label: string }> = [
   { code: "or", label: "ଓଡ଼ିଆ (Odia)" },
 ];
 
+type AuthActionResult = {
+  error?: string;
+  needsEmailConfirmation?: boolean;
+};
+
 type AuthContextValue = {
   user: User | null;
   session: Session | null;
@@ -49,12 +54,13 @@ type AuthContextValue = {
   authModalReason: string;
   openAuthModal: (reason?: string) => void;
   closeAuthModal: () => void;
-  signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signIn: (email: string, password: string) => Promise<AuthActionResult>;
   signUp: (
     email: string,
     password: string,
     fullName: string,
-  ) => Promise<{ error?: string; needsEmailConfirmation?: boolean }>;
+  ) => Promise<AuthActionResult>;
+  resendConfirmation: (email: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   language: Language;
   setLanguage: (lang: Language) => void;
@@ -74,6 +80,11 @@ function triggerGoogleTranslate(lang: Language) {
     combo.value = lang;
     combo.dispatchEvent(new Event("change"));
   }
+}
+
+function getEmailRedirectUrl(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  return `${window.location.origin}/profile`;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -101,22 +112,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
-    client.auth
-      .getSession()
-      .then(({ data }) => {
+
+    async function initAuth() {
+      if (!client) return;
+
+      // Handle PKCE email confirmation / magic-link callbacks (?code=...) and URL auth errors
+      if (typeof window !== "undefined") {
+        const searchParams = new URLSearchParams(window.location.search);
+        const hashParams = new URLSearchParams(
+          window.location.hash.startsWith("#")
+            ? window.location.hash.slice(1)
+            : "",
+        );
+        const urlError =
+          searchParams.get("error_description") ||
+          hashParams.get("error_description") ||
+          searchParams.get("error");
+        if (urlError && active) {
+          showToast(`Authentication notice: ${urlError}`);
+        }
+
+        const code = searchParams.get("code");
+        if (code) {
+          const { error: exchangeError } =
+            await client.auth.exchangeCodeForSession(code);
+          if (exchangeError && active) {
+            showToast(`Email confirmation failed: ${exchangeError.message}`);
+          } else if (active) {
+            showToast("Email confirmed! You are now signed in.");
+          }
+          searchParams.delete("code");
+          const cleanQuery = searchParams.toString();
+          const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
+          window.history.replaceState({}, "", cleanUrl);
+        }
+      }
+
+      try {
+        const { data } = await client.auth.getSession();
         if (!active) return;
         setSession(data.session ?? null);
         setLoading(false);
-        void restoreWorkspace();
-      })
-      .catch(() => {
+        if (data.session) {
+          void restoreWorkspace();
+        }
+      } catch {
         if (active) setLoading(false);
-      });
+      }
+    }
+
+    void initAuth();
 
     const { data: subscription } = client.auth.onAuthStateChange(
-      (_event, nextSession) => {
+      (event, nextSession) => {
         setSession(nextSession ?? null);
-        void restoreWorkspace();
+        // Never trigger restoreWorkspace on USER_UPDATED (which restoreWorkspace itself emits) or SIGNED_OUT
+        if (
+          nextSession &&
+          (event === "SIGNED_IN" ||
+            event === "TOKEN_REFRESHED" ||
+            event === "INITIAL_SESSION")
+        ) {
+          void restoreWorkspace();
+        } else if (event === "SIGNED_OUT") {
+          clearCloudSyncStatus();
+        }
       },
     );
 
@@ -124,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       subscription.subscription.unsubscribe();
     };
-  }, []);
+  }, [showToast]);
 
   const openAuthModal = useCallback((reason = "") => {
     setAuthModalReason(reason);
@@ -137,12 +197,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string): Promise<AuthActionResult> => {
       const client = getSupabaseBrowserClient();
-      if (!client) return { error: "Sign in is currently unavailable." };
-      const { error } = await client.auth.signInWithPassword({ email, password });
-      if (error) return { error: error.message };
+      if (!client) {
+        return {
+          error: getSupabaseConfigError() ?? "Sign in is currently unavailable.",
+        };
+      }
+      const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) {
+        const unconfirmed = error.message
+          .toLowerCase()
+          .includes("email not confirmed");
+        return {
+          error: unconfirmed
+            ? "Your email is not confirmed yet. Check your inbox or click 'Resend verification email' below."
+            : error.message,
+          needsEmailConfirmation: unconfirmed,
+        };
+      }
+      setSession(data.session ?? null);
       setAuthModalOpen(false);
+      void restoreWorkspace();
       showToast("Signed in! Your profile and saved items are synced.");
       return {};
     },
@@ -150,25 +229,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback(
-    async (email: string, password: string, fullName: string) => {
+    async (
+      email: string,
+      password: string,
+      fullName: string,
+    ): Promise<AuthActionResult> => {
       const client = getSupabaseBrowserClient();
-      if (!client) return { error: "Sign up is currently unavailable." };
+      if (!client) {
+        return {
+          error: getSupabaseConfigError() ?? "Sign up is currently unavailable.",
+        };
+      }
       const { data, error } = await client.auth.signUp({
         email,
         password,
         options: {
+          emailRedirectTo: getEmailRedirectUrl(),
           data: {
             full_name: fullName.trim() || undefined,
           },
         },
       });
       if (error) return { error: error.message };
+
+      // Supabase returns identities: [] when the email is already registered under email-confirm mode
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        return {
+          error:
+            "An account with this email already exists. Switch to Sign In to log in.",
+        };
+      }
+
       if (!data.session) {
         showToast("Account created! Please check your email to confirm.");
         return { needsEmailConfirmation: true };
       }
+
+      setSession(data.session);
       setAuthModalOpen(false);
+      void restoreWorkspace();
       showToast("Account created and signed in!");
+      return {};
+    },
+    [showToast],
+  );
+
+  const resendConfirmation = useCallback(
+    async (email: string) => {
+      const client = getSupabaseBrowserClient();
+      if (!client) {
+        return {
+          error: getSupabaseConfigError() ?? "Email service is unavailable.",
+        };
+      }
+      const { error } = await client.auth.resend({
+        type: "signup",
+        email,
+        options: {
+          emailRedirectTo: getEmailRedirectUrl(),
+        },
+      });
+      if (error) return { error: error.message };
+      showToast("Verification email re-sent! Check your inbox/spam folder.");
       return {};
     },
     [showToast],
@@ -176,8 +302,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const client = getSupabaseBrowserClient();
-    if (!client) return;
-    await client.auth.signOut();
+    setSession(null);
+    clearCloudSyncStatus();
+    if (client) {
+      await client.auth.signOut({ scope: "local" }).catch(() => {});
+    }
     showToast("Signed out. You are now in Guest Mode.");
   }, [showToast]);
 
@@ -207,6 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       closeAuthModal,
       signIn,
       signUp,
+      resendConfirmation,
       signOut,
       language,
       setLanguage,
@@ -223,6 +353,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       closeAuthModal,
       signIn,
       signUp,
+      resendConfirmation,
       signOut,
       language,
       setLanguage,
