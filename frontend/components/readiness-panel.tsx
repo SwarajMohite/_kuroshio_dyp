@@ -146,7 +146,7 @@ export function ReadinessPanel({
       aria-label="Application Readiness and Risk Assessment"
       className="no-print flex flex-col gap-5 pt-6 border-t-2 border-gov-grey"
     >
-      <div className="rounded border border-gov-primary/40 bg-gov-sky/20 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 to-teal-50/60 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <span className="text-xs font-semibold uppercase tracking-wide text-navy">
             Module 7 — Preparation Assessment (Separate from Eligibility)
@@ -163,7 +163,7 @@ export function ReadinessPanel({
         <div className="flex flex-wrap gap-2 shrink-0">
           <a
             href="#roadmap-section"
-            className="px-3 py-2 rounded border border-gov-grey bg-light-surface text-xs font-semibold text-navy hover:border-gov-primary"
+            className="px-3 py-2 rounded-xl border border-slate-200/90 bg-white text-xs font-semibold text-navy hover:border-gov-primary"
           >
             Return to Document Roadmap
           </a>
@@ -171,7 +171,7 @@ export function ReadinessPanel({
             type="button"
             disabled={busy}
             onClick={() => void recheckReadiness()}
-            className="px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             {busy ? "Checking..." : "Recheck Readiness"}
           </button>
@@ -191,13 +191,13 @@ export function ReadinessPanel({
         <>
           {/* A. OVERALL READINESS */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="rounded border border-gov-grey bg-light-surface p-4">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
               <div className="text-2xl font-bold text-navy">
                 {readiness.summary.total_selected_schemes}
               </div>
               <div className="text-xs text-gov-text">Selected Schemes</div>
             </div>
-            <div className="rounded border border-gov-grey bg-light-surface p-4">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
               <div className="text-2xl font-bold text-navy">
                 {readiness.summary.total_applicable_mandatory_documents}
               </div>
@@ -221,7 +221,7 @@ export function ReadinessPanel({
               </div>
               <div className="text-xs text-on-warning-container">Needs Attention</div>
             </div>
-            <div className="rounded border border-gov-grey bg-light-surface p-4">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
               <div className="text-lg font-bold text-navy">
                 {readiness.summary.overall_readiness_score !== null
                   ? `${readiness.summary.overall_readiness_score}%`
@@ -249,7 +249,7 @@ export function ReadinessPanel({
                   >
                     <div className="flex flex-col gap-0.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono px-1.5 py-0.5 rounded bg-gov-light border border-gov-grey text-[10px] font-semibold text-navy">
+                        <span className="font-mono px-1.5 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-semibold text-navy">
                           {b.reason_code}
                         </span>
                         <strong className="text-navy">{b.document_name}</strong>
@@ -270,7 +270,7 @@ export function ReadinessPanel({
             {readiness.schemes.map((scheme) => (
               <article
                 key={scheme.scheme_id}
-                className="rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-4"
+                className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gov-grey pb-3">
                   <div className="flex flex-col gap-1">
@@ -280,7 +280,7 @@ export function ReadinessPanel({
                       >
                         {scheme.risk_level} Preparation Risk
                       </span>
-                      <span className="px-2.5 py-0.5 rounded bg-gov-light border border-gov-grey text-xs font-medium text-navy">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-navy">
                         Eligibility: {scheme.eligibility_status.replace("_", " ")}
                       </span>
                     </div>
@@ -329,7 +329,7 @@ export function ReadinessPanel({
                                 <span className="text-sm font-semibold text-navy">
                                   {doc.document_name}
                                 </span>
-                                <span className="px-2 py-0.5 rounded bg-gov-light border border-gov-grey text-[11px] text-navy capitalize">
+                                <span className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-navy capitalize">
                                   {doc.requirement_type}
                                 </span>
                                 <span className="px-2 py-0.5 rounded bg-gov-sky/20 text-[11px] font-medium text-navy">
@@ -365,7 +365,7 @@ export function ReadinessPanel({
                             <div className="flex flex-wrap gap-1.5 shrink-0">
                               <Link
                                 href="/profile#vault-heading"
-                                className="px-2.5 py-1 rounded border border-gov-grey bg-light-surface text-[11px] font-semibold text-navy hover:border-gov-primary"
+                                className="px-2.5 py-1 rounded-xl border border-slate-200/90 bg-white text-[11px] font-semibold text-navy hover:border-gov-primary"
                               >
                                 Upload in Vault
                               </Link>

@@ -402,32 +402,34 @@ export function CheckClient() {
     <main className="flex-1 bg-gov-light py-6 sm:py-8">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
         {/* Hero Header */}
-        <section className="no-print rounded border border-gov-grey bg-gov-sky text-on-gov-sky p-5 sm:p-6 flex flex-col gap-2">
+        <section className="no-print sevarth-page-header p-5 sm:p-6 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-2xl text-navy" aria-hidden="true">
-                fact_check
+            <div className="flex items-center gap-3">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-navy to-gov-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                <span className="material-symbols-outlined text-[22px] text-gov-teal" aria-hidden="true">
+                  fact_check
+                </span>
               </span>
-              <h1 className="font-display text-xl sm:text-2xl md:text-3xl font-semibold text-navy">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-navy tracking-tight">
                 Check Scheme Eligibility
               </h1>
             </div>
             <button
               type="button"
               onClick={() => setDemoPanelOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-navy/30 bg-light-surface text-xs font-semibold text-navy hover:border-gov-primary cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-navy hover:border-gov-primary hover:text-gov-primary shadow-xs transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 science
               </span>
               <span>
-                {demoPanelOpen ? "Hide Demo Personas" : "Demo: Load Sample Persona"}
+                {demoPanelOpen ? "Hide Demo Personas" : "Load Sample Persona"}
               </span>
             </button>
           </div>
-          <p className="text-sm text-navy max-w-3xl">
+          <p className="text-sm text-slate-600 max-w-3xl leading-relaxed sm:pl-14">
             Answer simple questions at your own pace. If you are unsure about any detail, select{" "}
-            <strong>Not sure / I don&apos;t know</strong>—you will never be forced to guess.
+            <strong className="text-navy">Not sure / I don&apos;t know</strong>—you will never be forced to guess.
           </p>
         </section>
 
@@ -435,7 +437,7 @@ export function CheckClient() {
         {demoPanelOpen && (
           <section
             aria-label="Demo Persona Loader"
-            className="no-print rounded border border-gov-grey bg-light-surface p-4 flex flex-col gap-3"
+            className="no-print rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-3"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -450,7 +452,7 @@ export function CheckClient() {
                 aria-label="Select synthetic persona"
                 value={selectedPersonaId}
                 onChange={(e) => handleLoadPersona(e.target.value)}
-                className="h-10 px-3 rounded border border-input-border bg-light-surface text-sm text-navy sm:min-w-[300px]"
+                className="h-10 px-3 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-navy sm:min-w-[300px]"
               >
                 <option value="">-- Choose a synthetic persona --</option>
                 {personas.map((p) => (
@@ -461,7 +463,7 @@ export function CheckClient() {
               </select>
             </div>
             {activePersona && (
-              <div className="rounded bg-gov-light border border-gov-grey p-3 text-xs text-navy flex flex-col gap-1">
+              <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-navy flex flex-col gap-1">
                 <strong>{activePersona.name}:</strong>
                 <span>{activePersona.description}</span>
                 <span>
@@ -480,7 +482,7 @@ export function CheckClient() {
         )}
 
         {questionsLoading ? (
-          <div className="rounded border border-gov-grey bg-light-surface p-8 text-center text-sm text-gov-text">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-8 shadow-[0_1px_2px_rgba(10,37,64,0.03)] text-center text-sm text-gov-text">
             Loading eligibility questionnaire...
           </div>
         ) : questionsError ? (
@@ -523,7 +525,7 @@ export function CheckClient() {
         ) : (
           <div className="flex flex-col gap-5">
             {/* Step Progress Indicator */}
-            <nav aria-label="Questionnaire steps" className="rounded border border-gov-grey bg-light-surface p-4">
+            <nav aria-label="Questionnaire steps" className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-xs">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                 {STEP_DEFINITIONS.map((s) => {
                   const isCurrent = step === s.step;
@@ -535,16 +537,27 @@ export function CheckClient() {
                       onClick={() => {
                         if (validateCurrentStep()) setStep(s.step);
                       }}
-                      className={`text-left rounded border p-2.5 transition-colors cursor-pointer ${
+                      className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${
                         isCurrent
-                          ? "border-gov-primary bg-gov-sky/25 text-navy"
+                          ? "border-gov-primary bg-gov-sky text-navy shadow-xs"
                           : isDone
-                            ? "border-light-secondary/50 bg-success-container/35 text-navy"
-                            : "border-gov-grey bg-gov-light/50 text-gov-text hover:border-gov-primary/60"
+                            ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
+                            : "border-slate-200/80 bg-slate-50/60 text-slate-600 hover:border-gov-primary/40 hover:bg-white"
                       }`}
                     >
-                      <div className="text-[11px] font-semibold uppercase tracking-wide">
-                        Step {s.step}
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider mb-0.5">
+                        <span
+                          className={`w-4 h-4 rounded-full inline-flex items-center justify-center text-[10px] ${
+                            isCurrent
+                              ? "bg-gov-primary text-white"
+                              : isDone
+                                ? "bg-emerald-600 text-white"
+                                : "bg-slate-200 text-slate-600"
+                          }`}
+                        >
+                          {isDone ? "✓" : s.step}
+                        </span>
+                        <span>Step {s.step}</span>
                       </div>
                       <div className="text-xs font-semibold truncate">{s.title}</div>
                     </button>
@@ -554,7 +567,7 @@ export function CheckClient() {
             </nav>
 
             {/* Step Form Card */}
-            <section className="rounded border border-gov-grey bg-light-surface p-5 sm:p-6 flex flex-col gap-5">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-7 shadow-xs flex flex-col gap-5">
               <div className="border-b border-gov-grey pb-3">
                 <h2 className="font-headline text-xl font-semibold text-navy">
                   Step {step} of {STEP_DEFINITIONS.length}:{" "}
@@ -599,7 +612,7 @@ export function CheckClient() {
                       )
                     }
                     placeholder="e.g. Asha Deshmukh"
-                    className="h-10 px-3 rounded border border-input-border bg-light-surface text-sm text-navy"
+                    className="h-10 px-3 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-navy"
                   />
                 </div>
               )}
@@ -706,7 +719,7 @@ export function CheckClient() {
                                   setFieldValue(q.field, v);
                                 }
                               }}
-                              className="flex-1 h-10 px-3 rounded border border-input-border bg-light-surface text-sm text-navy"
+                              className="flex-1 h-10 px-3 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-navy"
                             >
                               <option value="">-- Select an option --</option>
                               {q.options.map((opt) => (
@@ -761,7 +774,7 @@ export function CheckClient() {
                                     : Math.trunc(num),
                                 );
                               }}
-                              className="flex-1 h-10 px-3 rounded border border-input-border bg-light-surface text-sm text-navy"
+                              className="flex-1 h-10 px-3 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-sm text-navy"
                             />
                             <button
                               type="button"
@@ -803,7 +816,7 @@ export function CheckClient() {
                         )}
 
                         {conflictDraftField === q.field && (
-                          <div className="rounded border border-gov-grey bg-gov-light p-3 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
+                          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
                             <div className="flex-1 flex flex-col gap-1">
                               <label className="text-[11px] font-semibold text-navy">
                                 Conflicting value
@@ -812,7 +825,7 @@ export function CheckClient() {
                                 <select
                                   value={conflictDraftValue}
                                   onChange={(e) => setConflictDraftValue(e.target.value)}
-                                  className="h-9 px-2 rounded border border-input-border bg-light-surface text-xs"
+                                  className="h-9 px-2 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs"
                                 >
                                   <option value="">-- Select --</option>
                                   <option value="true">Yes</option>
@@ -822,7 +835,7 @@ export function CheckClient() {
                                 <select
                                   value={conflictDraftValue}
                                   onChange={(e) => setConflictDraftValue(e.target.value)}
-                                  className="h-9 px-2 rounded border border-input-border bg-light-surface text-xs"
+                                  className="h-9 px-2 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs"
                                 >
                                   <option value="">-- Select --</option>
                                   {q.options.map((opt) => (
@@ -837,7 +850,7 @@ export function CheckClient() {
                                   value={conflictDraftValue}
                                   onChange={(e) => setConflictDraftValue(e.target.value)}
                                   placeholder="Enter conflicting number"
-                                  className="h-9 px-2 rounded border border-input-border bg-light-surface text-xs"
+                                  className="h-9 px-2 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs"
                                 />
                               )}
                             </div>
@@ -849,7 +862,7 @@ export function CheckClient() {
                                 type="text"
                                 value={conflictDraftSource}
                                 onChange={(e) => setConflictDraftSource(e.target.value)}
-                                className="h-9 px-2 rounded border border-input-border bg-light-surface text-xs"
+                                className="h-9 px-2 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs"
                               />
                             </div>
                             <button
@@ -879,7 +892,7 @@ export function CheckClient() {
                       {unresolvedConflicts.map((c) => (
                         <div
                           key={c.field}
-                          className="rounded border border-gov-grey bg-light-surface p-3 flex flex-col gap-2"
+                          className="rounded-xl border border-slate-200/90 bg-white p-3 flex flex-col gap-2"
                         >
                           <div className="text-xs font-semibold text-navy">
                             Field: <code>{c.field}</code>
@@ -960,7 +973,7 @@ export function CheckClient() {
                   type="button"
                   disabled={step === 1 || evaluating}
                   onClick={() => setStep((prev) => Math.max(1, prev - 1))}
-                  className="px-4 py-2.5 rounded border border-gov-grey bg-light-surface text-navy hover:bg-gov-light text-sm font-semibold cursor-pointer disabled:opacity-40"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-navy hover:bg-gov-light text-sm font-semibold cursor-pointer disabled:opacity-40"
                 >
                   ← Back
                 </button>
@@ -975,7 +988,7 @@ export function CheckClient() {
                         );
                       }
                     }}
-                    className="px-5 py-2.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
+                    className="px-5 py-2.5 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-sm font-semibold cursor-pointer"
                   >
                     Next →
                   </button>
@@ -984,7 +997,7 @@ export function CheckClient() {
                     type="button"
                     disabled={evaluating}
                     onClick={() => void submitEvaluation()}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded bg-navy text-on-navy hover:bg-gov-primary text-sm font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-navy text-white hover:bg-gov-primary shadow-xs transition-colors text-sm font-semibold cursor-pointer disabled:opacity-50"
                   >
                     <span className="material-symbols-outlined text-lg" aria-hidden="true">
                       search_check

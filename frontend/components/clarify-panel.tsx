@@ -177,7 +177,7 @@ export function ClarifyPanel({
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 rounded border border-gov-grey bg-gov-light text-xs font-semibold text-navy hover:border-gov-primary cursor-pointer"
+          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-navy hover:border-gov-primary cursor-pointer"
         >
           Close Panel
         </button>
@@ -251,7 +251,7 @@ export function ClarifyPanel({
                           [fq.field]: e.target.value,
                         }))
                       }
-                      className="h-9 px-2.5 rounded border border-input-border bg-light-surface text-xs text-navy flex-1"
+                      className="h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-navy flex-1"
                     >
                       <option value="">-- Choose correct option --</option>
                       {qMeta.options.map((o) => (
@@ -269,7 +269,7 @@ export function ClarifyPanel({
                           [fq.field]: e.target.value,
                         }))
                       }
-                      className="h-9 px-2.5 rounded border border-input-border bg-light-surface text-xs text-navy flex-1"
+                      className="h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-navy flex-1"
                     >
                       <option value="">-- Choose Yes/No --</option>
                       <option value="true">Yes</option>
@@ -287,7 +287,7 @@ export function ClarifyPanel({
                         }))
                       }
                       placeholder={`Enter correct ${qMeta?.label ?? fq.field}`}
-                      className="h-9 px-2.5 rounded border border-input-border bg-light-surface text-xs text-navy flex-1"
+                      className="h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-navy flex-1"
                     />
                   )}
                   <button
@@ -384,7 +384,7 @@ export function ClarifyPanel({
                           handleAnswerChange(fq.field, e.target.value);
                         }
                       }}
-                      className="flex-1 h-9 px-2.5 rounded border border-input-border bg-light-surface text-xs text-navy"
+                      className="flex-1 h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-navy"
                     >
                       <option value="">-- Select an option --</option>
                       {qMeta.options.map((opt) => (
@@ -432,7 +432,7 @@ export function ClarifyPanel({
                           );
                         }
                       }}
-                      className="flex-1 h-9 px-2.5 rounded border border-input-border bg-light-surface text-xs text-navy"
+                      className="flex-1 h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-navy"
                     />
                     <button
                       type="button"
@@ -491,7 +491,7 @@ export function ClarifyPanel({
           type="button"
           disabled={busy}
           onClick={handleSubmit}
-          className="px-5 py-2.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer disabled:opacity-50"
+          className="px-5 py-2.5 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-sm font-semibold cursor-pointer disabled:opacity-50"
         >
           {busy ? "Re-evaluating..." : "Submit Clarifications & Re-evaluate"}
         </button>

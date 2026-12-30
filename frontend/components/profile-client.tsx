@@ -278,18 +278,23 @@ export function ProfileClient() {
     <main className="flex-1 bg-gov-light">
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-semibold text-navy">
-              Citizen Profile &amp; Document Vault
-            </h1>
-            <p className="text-sm text-gov-text mt-1 max-w-[720px]">
-              Manage your personal details, scanned documents, saved schemes, AI answers, and checklists.
-            </p>
+        <div className="sevarth-page-header p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <span className="w-12 h-12 rounded-xl bg-gradient-to-br from-navy to-gov-primary text-white flex items-center justify-center font-headline text-base font-bold shrink-0 shadow-xs">
+              {initials}
+            </span>
+            <div>
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-navy tracking-tight">
+                Citizen Profile &amp; Document Vault
+              </h1>
+              <p className="text-sm text-slate-600 mt-0.5 max-w-[680px]">
+                Manage your personal details, scanned documents, saved schemes, AI answers, and checklists.
+              </p>
+            </div>
           </div>
           {!isGuest && (
-            <div className="flex items-center gap-3 bg-light-surface border border-gov-grey rounded px-4 py-2">
-              <span className="text-xs text-gov-text">
+            <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-xs shrink-0">
+              <span className="text-xs text-slate-600">
                 Signed in as <strong className="text-navy">{user?.email}</strong>
               </span>
               <button
@@ -305,16 +310,18 @@ export function ProfileClient() {
 
         {/* Guest Mode Banner */}
         {isGuest && (
-          <div           className="bg-gov-sky/40 border border-gov-primary rounded p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-gradient-to-r from-sky-50 to-teal-50/70 border border-sky-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
             <div className="flex items-start gap-3">
-              <span className="material-symbols-outlined text-2xl text-navy mt-0.5" aria-hidden="true">
-                lock_open
+              <span className="w-10 h-10 rounded-xl bg-white border border-sky-200 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[20px] text-gov-primary" aria-hidden="true">
+                  lock_open
+                </span>
               </span>
               <div>
-                <strong className="text-navy block">
+                <strong className="text-navy text-sm font-bold block">
                   You are currently browsing in Guest Mode
                 </strong>
-                <p className="text-sm text-navy/90">
+                <p className="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
                   Your saved schemes, AI answers, and checklists are ready below. Sign in or create a free account to save personal details, scan documents with OCR, and get personalized scheme suggestions.
                 </p>
               </div>
@@ -326,7 +333,7 @@ export function ProfileClient() {
                   "Create an account or sign in to save personal info, scan documents with OCR, and unlock personalized scheme suggestions.",
                 )
               }
-              className="shrink-0 px-5 py-2.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
+              className="shrink-0 px-5 py-2.5 rounded-xl bg-navy text-white hover:bg-gov-primary text-sm font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Sign In / Create Account
             </button>
@@ -337,10 +344,10 @@ export function ProfileClient() {
           {/* Left: Personal Details (5 cols) */}
           <section
             aria-labelledby="profile-details-heading"
-            className="lg:col-span-5 bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4"
+            className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4"
           >
             <div className="flex items-center gap-3">
-              <span className="w-12 h-12 rounded bg-gov-light border border-gov-grey text-navy flex items-center justify-center font-headline text-lg font-semibold">
+              <span className="w-12 h-12 rounded-lg bg-slate-50 border border-slate-200 text-navy flex items-center justify-center font-headline text-lg font-semibold">
                 {initials}
               </span>
               <div>
@@ -357,7 +364,7 @@ export function ProfileClient() {
             </div>
 
             {isGuest ? (
-              <div className="p-5 rounded bg-gov-light border border-gov-grey flex flex-col items-start gap-3">
+              <div className="p-5 rounded-lg bg-slate-50 border border-slate-200 flex flex-col items-start gap-3">
                 <div className="flex items-center gap-2 text-navy font-semibold text-sm">
                   <span className="material-symbols-outlined text-lg text-gov-primary" aria-hidden="true">
                     lock
@@ -374,7 +381,7 @@ export function ProfileClient() {
                       "Sign in or create an account to save your personal details.",
                     )
                   }
-                  className="px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-sm font-semibold cursor-pointer"
                 >
                   Sign In to Edit Profile
                 </button>
@@ -396,7 +403,7 @@ export function ProfileClient() {
                       setProfile({ ...profile, name: e.target.value })
                     }
                     placeholder="e.g. Ramesh Patil"
-                    className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                    className="w-full h-11 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                   />
                 </div>
                 <div>
@@ -414,7 +421,7 @@ export function ProfileClient() {
                       setProfile({ ...profile, phone: e.target.value })
                     }
                     placeholder="e.g. 9876543210"
-                    className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                    className="w-full h-11 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                   />
                   <span className="text-[11px] text-gov-text mt-1 block">
                     Save your mobile number to receive saved scheme &amp; checklist SMS alerts.
@@ -436,7 +443,7 @@ export function ProfileClient() {
                         setProfile({ ...profile, state: e.target.value })
                       }
                       placeholder="e.g. Maharashtra"
-                      className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                      className="w-full h-11 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                     />
                   </div>
                   <div>
@@ -454,7 +461,7 @@ export function ProfileClient() {
                         setProfile({ ...profile, occupation: e.target.value })
                       }
                       placeholder="e.g. Farmer, Student"
-                      className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                      className="w-full h-11 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                     />
                   </div>
                 </div>
@@ -473,13 +480,13 @@ export function ProfileClient() {
                       setProfile({ ...profile, annualIncome: e.target.value })
                     }
                     placeholder="e.g. ₹1,20,000"
-                    className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                    className="w-full h-11 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-gov-text text-sm focus:outline-none focus:border-gov-primary"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="mt-2 h-11 px-5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy font-semibold text-sm cursor-pointer transition-colors"
+                  className="mt-2 h-11 px-5 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors font-semibold text-sm cursor-pointer transition-colors"
                 >
                   Save Profile Details
                 </button>
@@ -492,7 +499,7 @@ export function ProfileClient() {
             {/* My Documents Vault */}
             <section
               aria-labelledby="vault-heading"
-              className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4"
+              className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -509,7 +516,7 @@ export function ProfileClient() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/check"
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light text-xs font-semibold"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-gov-primary hover:border-gov-primary hover:bg-gov-sky/40 transition-colors text-xs font-semibold"
                   >
                     <span>Eligibility &amp; Roadmap</span>
                     <span className="material-symbols-outlined text-sm" aria-hidden="true">
@@ -517,7 +524,7 @@ export function ProfileClient() {
                     </span>
                   </Link>
                   {!isGuest && (
-                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-navy text-on-navy hover:bg-gov-primary text-xs font-semibold cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-navy text-white hover:bg-gov-primary shadow-xs transition-colors text-xs font-semibold cursor-pointer">
                       <span className="material-symbols-outlined text-base" aria-hidden="true">
                         document_scanner
                       </span>
@@ -535,7 +542,7 @@ export function ProfileClient() {
               </div>
 
               {isGuest ? (
-                <div className="p-5 rounded bg-gov-light border border-gov-grey flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-start gap-2.5">
                     <span className="material-symbols-outlined text-lg text-gov-primary mt-0.5" aria-hidden="true">
                       lock
@@ -556,7 +563,7 @@ export function ProfileClient() {
                         "Sign in or create an account to use Document OCR and your Vault.",
                       )
                     }
-                    className="shrink-0 px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer"
+                    className="shrink-0 px-4 py-2 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-xs font-semibold cursor-pointer"
                   >
                     Sign In to Unlock Vault
                   </button>
@@ -599,7 +606,7 @@ export function ProfileClient() {
                       value={documentName}
                       onChange={(e) => setDocumentName(e.target.value)}
                       placeholder="Or type document name (e.g. Income Certificate)"
-                      className="flex-1 h-10 px-3 rounded border border-input-border text-sm focus:outline-none focus:border-gov-primary"
+                      className="flex-1 h-10 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-gov-primary"
                     />
                     <select
                       value={documentStatus}
@@ -608,14 +615,14 @@ export function ProfileClient() {
                           e.target.value as CitizenDocument["status"],
                         )
                       }
-                      className="h-10 px-3 rounded border border-input-border bg-light-surface text-sm"
+                      className="h-10 px-3 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-sm"
                     >
                       <option value="Have it">Have it</option>
                       <option value="Need to get">Need to get</option>
                     </select>
                     <button
                       type="submit"
-                      className="inline-flex items-center justify-center gap-1 h-10 px-4 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1 h-10 px-4 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-sm font-semibold cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-base" aria-hidden="true">
                         add
@@ -633,7 +640,7 @@ export function ProfileClient() {
                       {documents.map((doc) => (
                         <div
                           key={doc.id}
-                          className="p-3.5 rounded border border-gov-grey bg-light-surface flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                          className="p-3.5 rounded-xl border border-slate-200/90 bg-white flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <span className="material-symbols-outlined text-xl text-gov-blue" aria-hidden="true">
@@ -685,7 +692,7 @@ export function ProfileClient() {
             <section
               id="saved"
               aria-labelledby="saved-heading"
-              className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-5"
+              className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-5"
             >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <h2
@@ -700,7 +707,7 @@ export function ProfileClient() {
               </div>
 
               {savedSchemes.length === 0 ? (
-                <div className="p-4 rounded bg-gov-light border border-gov-grey text-sm text-gov-text">
+                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-sm text-gov-text">
                   No schemes saved yet.{" "}
                   <Link href="/" className="text-gov-primary font-semibold hover:underline">
                     Browse schemes →
@@ -711,7 +718,7 @@ export function ProfileClient() {
                   {savedSchemes.map((s) => (
                     <div
                       key={s.slug}
-                      className="p-4 rounded border border-gov-grey bg-light-surface flex flex-col justify-between gap-3"
+                      className="p-4 rounded-xl border border-slate-200/90 bg-white flex flex-col justify-between gap-3"
                     >
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -755,7 +762,7 @@ export function ProfileClient() {
                     return (
                       <div
                         key={cl.schemeSlug}
-                        className="p-4 rounded border border-gov-grey bg-gov-light flex flex-col gap-2.5"
+                        className="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-col gap-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <Link
@@ -778,7 +785,7 @@ export function ProfileClient() {
                                     "checklist",
                                   )
                                 }
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-[11px] font-semibold cursor-pointer disabled:opacity-60"
                               >
                                 <span className="material-symbols-outlined text-xs" aria-hidden="true">
                                   sms
@@ -830,7 +837,7 @@ export function ProfileClient() {
                   {savedAi.map((item) => (
                     <div
                       key={item.id}
-                      className="p-4 rounded border border-gov-grey bg-gov-light flex flex-col gap-2"
+                      className="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-col gap-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <strong className="text-xs text-navy">
@@ -877,7 +884,7 @@ export function ProfileClient() {
             {/* Suggested Schemes Based on Logged-In Profile & Vault */}
             <section
               aria-labelledby="profile-suggestions-heading"
-              className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col gap-4"
+              className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4"
             >
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
@@ -902,7 +909,7 @@ export function ProfileClient() {
                         "schemes",
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-xs font-semibold cursor-pointer disabled:opacity-60"
                   >
                     <span className="material-symbols-outlined text-sm" aria-hidden="true">
                       sms
@@ -913,7 +920,7 @@ export function ProfileClient() {
               </div>
 
               {isGuest ? (
-                <div className="p-4 rounded bg-gov-light border border-gov-grey flex items-center justify-between gap-4">
+                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
                   <span className="text-xs text-gov-text">
                     Sign in and save your Personal Details or scan documents to unlock personalized scheme suggestions.
                   </span>
@@ -950,7 +957,7 @@ export function ProfileClient() {
                   {profileSuggestions.map((match) => (
                     <div
                       key={match.scheme.slug}
-                      className="p-4 rounded border border-gov-grey bg-gov-light flex flex-col justify-between gap-3"
+                      className="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-col justify-between gap-3"
                     >
                       <div>
                         <div className="flex flex-wrap gap-1 mb-2">

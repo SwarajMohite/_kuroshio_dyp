@@ -1,73 +1,172 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-navy: #0B2E42;
+  --color-navy: #0A2540;
   --color-on-navy: #FFFFFF;
-  --color-gov-primary: #026A91;
+  --color-gov-primary: #0369A1;
   --color-on-gov-primary: #FFFFFF;
-  --color-gov-blue: #0280AF;
-  --color-gov-teal: #71C9CD;
-  --color-gov-sky: #84C5E2;
-  --color-on-gov-sky: #0B2E42;
-  --color-gov-grey: #C5C8CF;
-  --color-gov-light: #EDEEF0;
-  --color-gov-text: #263640;
-  --color-input-border: #5F6B73;
-  --color-disabled-bg: #C5C8CF;
-  --color-disabled-text: #4A555C;
+  --color-gov-blue: #0284C7;
+  --color-gov-teal: #14B8A6;
+  --color-gov-sky: #EBF4FA;
+  --color-on-gov-sky: #0A2540;
+  --color-gov-grey: #E2E8F0;
+  --color-gov-light: #F6F8FB;
+  --color-gov-text: #334155;
+  --color-input-border: #CBD5E1;
+  --color-disabled-bg: #E2E8F0;
+  --color-disabled-text: #64748B;
 
-  --color-success: #15803D;
+  --color-success: #0F766E;
   --color-on-success: #FFFFFF;
-  --color-success-container: #DCFCE7;
-  --color-on-success-container: #14532D;
+  --color-success-container: #ECFDF5;
+  --color-on-success-container: #065F46;
 
   --color-warning: #B45309;
   --color-on-warning: #FFFFFF;
-  --color-warning-container: #FEF3C7;
-  --color-on-warning-container: #78350F;
+  --color-warning-container: #FFFBEB;
+  --color-on-warning-container: #92400E;
 
-  --color-light-primary: #026A91;
+  --color-light-primary: #0369A1;
   --color-light-on-primary: #FFFFFF;
-  --color-light-primary-container: #84C5E2;
-  --color-light-on-primary-container: #0B2E42;
-  --color-light-secondary: #15803D;
+  --color-light-primary-container: #E0F2FE;
+  --color-light-on-primary-container: #0A2540;
+  --color-light-secondary: #059669;
   --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #DCFCE7;
-  --color-light-on-secondary-container: #14532D;
-  --color-light-tertiary: #0280AF;
-  --color-light-error: #BA1A1A;
-  --color-light-error-container: #FEE2E2;
+  --color-light-secondary-container: #ECFDF5;
+  --color-light-on-secondary-container: #065F46;
+  --color-light-tertiary: #0284C7;
+  --color-light-error: #DC2626;
+  --color-light-error-container: #FEF2F2;
   --color-light-on-error-container: #991B1B;
-  --color-light-background: #FFFFFF;
+  --color-light-background: #F6F8FB;
   --color-light-surface: #FFFFFF;
-  --color-light-outline: #5F6B73;
-  --color-light-outline-variant: #C5C8CF;
+  --color-light-outline: #94A3B8;
+  --color-light-outline-variant: #E2E8F0;
 
-  --font-sans: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-display: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-headline: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-title: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-body: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-label: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-mono: "Noto Sans", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-headline: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-title: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-body: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-label: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-card: 0.75rem;
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 html,
 body {
-  font-family: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  background-color: #FFFFFF;
-  color: #263640;
+  font-family: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  background-color: #F6F8FB;
+  color: #334155;
   overflow-x: hidden;
   max-width: 100%;
+}
+
+::selection {
+  background-color: #BAE6FD;
+  color: #0A2540;
+}
+
+h1,
+h2,
+h3,
+.font-display,
+.font-headline {
+  letter-spacing: -0.02em;
+}
+
+/* Sophisticated civic hero backdrop */
+.sevarth-hero-bg {
+  background-color: #0A2540;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% -15%, rgba(14, 165, 233, 0.28), transparent 65%),
+    radial-gradient(ellipse 50% 45% at 85% 90%, rgba(20, 184, 166, 0.16), transparent 60%),
+    linear-gradient(180deg, #0A2540 0%, #0D3254 100%);
+  position: relative;
+}
+
+.sevarth-hero-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 20%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 20%, transparent 80%);
+  pointer-events: none;
+}
+
+/* Subtle surface elevation utility */
+.sevarth-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px 0 rgba(10, 37, 64, 0.04);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.sevarth-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 8px 24px -10px rgba(10, 37, 64, 0.1);
+}
+
+/* Cohesive subtle page header for internal routes */
+.sevarth-page-header {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F0F7FC 100%);
+  border: 1px solid #DBEAFE;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px 0 rgba(10, 37, 64, 0.04);
+}
+
+/* Refined global form & control defaults */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+select,
+textarea {
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="tel"]:focus,
+select:focus,
+textarea:focus {
+  border-color: #0369A1;
+  box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.12);
+  outline: none;
+}
+
+/* Modern FAQ details arrow */
+details.sevarth-faq summary {
+  list-style: none;
+}
+
+details.sevarth-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+details.sevarth-faq[open] .sevarth-faq-chevron {
+  transform: rotate(180deg);
 }
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -97,11 +196,12 @@ iframe.goog-te-banner-frame,
 .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
 #goog-gt-tt,
 .goog-te-balloon-frame,
-body > .skiptranslate {
+body>.skiptranslate {
   display: none !important;
   visibility: hidden !important;
   height: 0 !important;
 }
+
 body {
   top: 0px !important;
   position: static !important;
@@ -111,6 +211,7 @@ body {
   0% {
     transform: translateX(0%);
   }
+
   100% {
     transform: translateX(-50%);
   }
@@ -119,7 +220,7 @@ body {
 .sevarth-ticker-track {
   display: flex;
   width: max-content;
-  animation: sevarth-marquee 38s linear infinite;
+  animation: sevarth-marquee 42s linear infinite;
 }
 
 .sevarth-ticker:hover .sevarth-ticker-track,
@@ -128,10 +229,15 @@ body {
 }
 
 @media print {
+
   header,
   footer,
   aside,
   .no-print {
     display: none !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
   }
 }

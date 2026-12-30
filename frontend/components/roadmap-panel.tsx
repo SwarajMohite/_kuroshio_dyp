@@ -231,7 +231,7 @@ export function RoadmapPanel({
       className="flex flex-col gap-6 pt-4 border-t-2 border-gov-grey"
     >
       {/* Interactive Roadmap Controls (Hidden when printing) */}
-      <div className="no-print rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-4">
+      <div className="no-print rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-headline text-xl font-semibold text-navy">
@@ -246,7 +246,7 @@ export function RoadmapPanel({
               type="button"
               disabled={busy || selectedSchemeIds.length === 0}
               onClick={() => void generateRoadmap()}
-              className="px-3.5 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               {busy ? "Updating..." : "Refresh Roadmap"}
             </button>
@@ -254,7 +254,7 @@ export function RoadmapPanel({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-gov-primary hover:border-gov-primary hover:bg-gov-sky/40 transition-colors text-xs font-semibold cursor-pointer"
               >
                 <span className="material-symbols-outlined text-base" aria-hidden="true">
                   print
@@ -311,7 +311,7 @@ export function RoadmapPanel({
         <>
           {/* A. DOCUMENT READINESS SUMMARY (screen view) */}
           <div className="no-print grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className="rounded border border-gov-grey bg-light-surface p-4">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
               <div className="text-2xl font-bold text-navy">
                 {roadmap.summary.total_required_documents}
               </div>
@@ -325,7 +325,7 @@ export function RoadmapPanel({
                 Already Held / Ready
               </div>
             </div>
-            <div className="rounded border border-gov-primary/40 bg-gov-sky/20 p-4">
+            <div className="rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 to-teal-50/60 p-4">
               <div className="text-2xl font-bold text-navy">
                 {roadmap.summary.missing_documents}
               </div>
@@ -350,7 +350,7 @@ export function RoadmapPanel({
           </div>
 
           {/* C. ACQUISITION ROADMAP (Topological Waves — screen view) */}
-          <div className="no-print rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-4">
+          <div className="no-print rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4">
             <div>
               <h3 className="font-headline text-lg font-semibold text-navy">
                 Acquisition Roadmap (Dependency Order)
@@ -386,7 +386,7 @@ export function RoadmapPanel({
                       return (
                         <div
                           key={task.task_id}
-                          className="rounded border border-gov-grey bg-light-surface p-3.5 flex flex-col gap-2"
+                          className="rounded-xl border border-slate-200/90 bg-white p-3.5 flex flex-col gap-2"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-col gap-0.5">
@@ -482,7 +482,7 @@ export function RoadmapPanel({
           )}
 
           {/* B & E. DOCUMENT CHECKLIST + PROGRESS TRACKING (screen view) */}
-          <div className="no-print rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-4">
+          <div className="no-print rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4">
             <div>
               <h3 className="font-headline text-lg font-semibold text-navy">
                 Merged Document Checklist &amp; Progress Tracker
@@ -507,7 +507,7 @@ export function RoadmapPanel({
                           <span className="text-sm font-semibold text-navy">
                             {doc.document_name}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-gov-light border border-gov-grey text-[11px] font-medium text-navy capitalize">
+                          <span className="px-2 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-navy capitalize">
                             {doc.required_status}
                           </span>
                           {doc.applicability === "not_required" && (
@@ -547,7 +547,7 @@ export function RoadmapPanel({
                                 e.target.value as TaskStatus,
                               )
                             }
-                            className="h-9 px-2.5 rounded border border-input-border bg-light-surface text-xs text-navy"
+                            className="h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-navy"
                           >
                             <option value="available">Ready to Obtain</option>
                             <option value="in_progress">In Progress</option>

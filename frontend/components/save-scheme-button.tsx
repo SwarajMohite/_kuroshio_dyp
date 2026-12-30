@@ -39,13 +39,13 @@ export function SaveSchemeButton({
       aria-pressed={saved}
       aria-label={saved ? "Remove from saved schemes" : "Save scheme"}
       onClick={() => void toggleSaved()}
-      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium cursor-pointer transition-colors ${
+      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-all shrink-0 ${
         saved
-          ? "bg-light-secondary-container text-light-on-secondary-container border-light-secondary"
-          : "bg-light-surface text-gov-primary border-gov-primary hover:bg-gov-light"
+          ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+          : "bg-white text-slate-600 border-slate-200 hover:border-gov-primary hover:text-gov-primary hover:bg-gov-sky/50"
       } ${className}`}
     >
-      <span className="material-symbols-outlined text-base" aria-hidden="true">
+      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
         {saved ? "bookmark" : "bookmark_border"}
       </span>
       <span>{saved ? "Saved" : "Save"}</span>

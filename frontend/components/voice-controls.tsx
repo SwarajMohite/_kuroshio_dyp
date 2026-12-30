@@ -87,7 +87,7 @@ export function VoiceInputButton({
           aria-label="Voice input language"
           value={language}
           onChange={(event) => setLanguage(event.target.value)}
-          className="h-10 max-w-[94px] rounded border border-gov-grey bg-light-surface px-1 text-[11px]"
+          className="h-10 max-w-[94px] rounded-xl border border-slate-200/90 bg-white px-1 text-[11px]"
         >
           {VOICE_LANGUAGES.map((item) => (
             <option key={item.value} value={item.value}>{item.label}</option>
@@ -154,7 +154,7 @@ export function VoiceResponseButton({
         onClick={toggleSpeech}
         disabled={!text.trim()}
         aria-label={speaking ? "Stop reading response" : label}
-        className="inline-flex items-center gap-1 rounded border border-gov-grey bg-light-surface px-2.5 py-1 text-xs font-medium text-navy hover:border-gov-primary disabled:opacity-50"
+        className="inline-flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white px-2.5 py-1 text-xs font-medium text-navy hover:border-gov-primary disabled:opacity-50"
       >
         <span className="material-symbols-outlined text-base" aria-hidden="true">
           {speaking ? "stop_circle" : "volume_up"}

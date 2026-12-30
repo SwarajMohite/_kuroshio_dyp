@@ -20,7 +20,7 @@ export function FormattedMessage({ text }: { text: string }) {
   const lines = text.split(/\r?\n/);
 
   return (
-    <div className="flex flex-col gap-1.5 text-sm text-gov-text leading-relaxed">
+    <div className="flex flex-col gap-2 text-[14px] text-slate-700 leading-relaxed">
       {lines.map((raw, idx) => {
         const line = raw.trim();
         if (!line) return <div key={idx} className="h-1" />;
@@ -28,10 +28,8 @@ export function FormattedMessage({ text }: { text: string }) {
         if (/^[-*•]\s+/.test(line)) {
           const content = line.replace(/^[-*•]\s+/, "");
           return (
-            <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="text-gov-primary font-bold mt-0.5" aria-hidden="true">
-                •
-              </span>
+            <div key={idx} className="flex items-start gap-2.5 pl-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-gov-primary mt-2 shrink-0" aria-hidden="true" />
               <span>{renderInlineBold(content)}</span>
             </div>
           );
