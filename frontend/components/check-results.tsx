@@ -111,12 +111,12 @@ function SchemeResultCard({
 
   return (
     <article
-      className={`rounded border bg-light-surface p-5 flex flex-col gap-4 ${style.borderClass}`}
+      className={`rounded-2xl border bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4 ${style.borderClass}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded bg-gov-light border border-gov-grey text-xs font-semibold text-navy">
+            <span className="px-2.5 py-0.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-navy">
               {item.level === "State" && item.state
                 ? `${item.state} State Scheme`
                 : "Central Scheme"}
@@ -136,7 +136,7 @@ function SchemeResultCard({
           {item.catalog_slug && (
             <Link
               href={`/schemes/${encodeURIComponent(item.catalog_slug)}`}
-              className="px-3 py-1.5 rounded border border-gov-grey bg-light-surface hover:border-gov-primary text-xs font-semibold text-navy"
+              className="px-3 py-1.5 rounded-xl border border-slate-200/90 bg-white hover:border-gov-primary text-xs font-semibold text-navy"
             >
               View Scheme Record
             </Link>
@@ -181,7 +181,7 @@ function SchemeResultCard({
       </div>
 
       {item.follow_up_questions.length > 0 && (
-        <div className="rounded border border-gov-grey bg-gov-sky/15 p-4 flex flex-col gap-3">
+        <div className="rounded-xl border border-sky-200/80 bg-sky-50/60 p-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-navy">
               Follow-Up Questions
@@ -190,7 +190,7 @@ function SchemeResultCard({
               type="button"
               disabled={busy}
               onClick={() => onCompleteFields(fieldsToResolve)}
-              className="px-3 py-1.5 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               Complete Missing Information
             </button>
@@ -322,7 +322,7 @@ export function CheckResults({
   return (
     <section aria-label="Eligibility Evaluation Results" className="flex flex-col gap-6">
       <div className="no-print flex flex-col gap-6">
-        <div className="rounded border border-gov-primary/40 bg-gov-sky/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 to-teal-50/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-navy">
               Preliminary Rule-Based Assessment
@@ -335,14 +335,14 @@ export function CheckResults({
             <button
               type="button"
               onClick={onEditAnswers}
-              className="px-3.5 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-gov-primary hover:border-gov-primary hover:bg-gov-sky/40 transition-colors text-xs font-semibold cursor-pointer"
             >
               Edit Answers
             </button>
             <button
               type="button"
               onClick={onStartOver}
-              className="px-3.5 py-2 rounded border border-gov-grey bg-light-surface text-navy hover:bg-gov-light text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white text-navy hover:bg-gov-light text-xs font-semibold cursor-pointer"
             >
               Start Over
             </button>
@@ -361,7 +361,7 @@ export function CheckResults({
 
         {/* Summary Counts */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div className="rounded border border-gov-grey bg-light-surface p-4">
+          <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
             <div className="text-2xl font-bold text-navy">{summary.total_evaluated}</div>
             <div className="text-xs font-medium text-gov-text">Schemes Evaluated</div>
           </div>
@@ -389,7 +389,7 @@ export function CheckResults({
               Conflicting
             </div>
           </div>
-          <div className="rounded border border-gov-grey bg-gov-light p-4">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
             <div className="text-2xl font-bold text-navy">{summary.not_eligible}</div>
             <div className="text-xs font-medium text-gov-text">Not Eligible</div>
           </div>
@@ -397,7 +397,7 @@ export function CheckResults({
 
         {/* Global Follow-up Action Banner */}
         {response.follow_up_questions.length > 0 && !clarifyOpen && (
-          <div className="rounded border border-gov-grey bg-light-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <strong className="text-sm text-navy block">
                 {response.follow_up_questions.length} follow-up question
@@ -413,7 +413,7 @@ export function CheckResults({
               onClick={() =>
                 onOpenClarify(response.follow_up_questions.map((q) => q.field))
               }
-              className="px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
             >
               Complete Information
             </button>
@@ -466,7 +466,7 @@ export function CheckResults({
 
         {/* Other-State Schemes (when citizen clearly resides outside Maharashtra) */}
         {grouped.not_applicable.length > 0 && (
-          <details className="rounded border border-gov-grey bg-light-surface p-4">
+          <details className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
             <summary className="cursor-pointer text-sm font-semibold text-navy">
               State Schemes Outside Your Reported State ({grouped.not_applicable.length})
             </summary>

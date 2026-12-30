@@ -264,16 +264,16 @@ export function SchemeDetailClient() {
           {/* Left: Scheme Details & Checklist (7 cols) */}
           <div className="lg:col-span-7 flex flex-col gap-6">
             {/* Scheme Header Card */}
-            <section className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4">
+            <section className="sevarth-page-header p-5 sm:p-7 flex flex-col gap-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex flex-col gap-1 flex-1 min-w-[220px]">
-                  <span className="self-start px-2.5 py-1 rounded bg-gov-light border border-gov-grey text-navy text-xs font-medium">
+                <div className="flex flex-col gap-1.5 flex-1 min-w-[220px]">
+                  <span className="self-start px-2.5 py-1 rounded-md bg-gov-sky text-gov-primary text-[11px] font-semibold">
                     {scheme.categories.join(" • ")}
                   </span>
-                  <h1 className="font-display text-2xl md:text-3xl font-semibold text-navy mt-1">
+                  <h1 className="font-display text-2xl md:text-3xl font-bold text-navy mt-1 tracking-tight leading-snug">
                     {scheme.name}
                   </h1>
-                  <p className="text-sm text-gov-text">
+                  <p className="text-xs font-medium text-slate-500">
                     {scheme.level} Welfare Scheme {scheme.tags ? `• ${scheme.tags}` : ""}
                   </p>
                 </div>
@@ -287,28 +287,28 @@ export function SchemeDetailClient() {
                             `${scheme.name}. ${guide?.summary || scheme.details} Benefits: ${scheme.benefits}`,
                           )
                     }
-                    className="inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded border border-gov-grey bg-gov-light hover:border-gov-primary text-navy text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg border border-slate-200 bg-white hover:border-gov-primary hover:text-gov-primary text-navy text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                       {speaking ? "volume_off" : "volume_up"}
                     </span>
                     <span>{speaking ? "Stop" : "Listen"}</span>
                   </button>
-                  <SaveSchemeButton slug={scheme.slug} className="min-h-[40px] px-4 py-2 text-sm" />
+                  <SaveSchemeButton slug={scheme.slug} className="h-10 px-4 text-xs" />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-gov-grey">
-                <div className="bg-gov-light rounded p-4 border border-gov-grey">
-                  <span className="block text-xs font-medium text-gov-text">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200/70">
+                <div className="bg-white rounded-xl p-4 border border-slate-200/80">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Key Benefits
                   </span>
-                  <span className="text-sm font-semibold text-on-success-container line-clamp-3 mt-1 block">
+                  <span className="text-sm font-semibold text-emerald-700 line-clamp-3 mt-1.5 block leading-snug">
                     {scheme.benefits || "See scheme overview below"}
                   </span>
                 </div>
-                <div className="bg-gov-light rounded p-4 border border-gov-grey flex flex-col justify-between">
-                  <span className="block text-xs font-medium text-gov-text">
+                <div className="bg-white rounded-xl p-4 border border-slate-200/80 flex flex-col justify-between">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Official Portal
                   </span>
                   {officialUrl ? (
@@ -316,15 +316,15 @@ export function SchemeDetailClient() {
                       href={officialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-gov-primary hover:underline mt-1 break-all"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-gov-primary hover:underline mt-1.5 break-all"
                     >
                       <span>{officialUrl}</span>
-                      <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">
+                      <span className="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">
                         open_in_new
                       </span>
                     </a>
                   ) : (
-                    <span className="text-xs text-gov-text mt-1">
+                    <span className="text-xs text-slate-500 mt-1.5">
                       Check MyScheme.gov.in or your nearest CSC
                     </span>
                   )}
@@ -333,7 +333,7 @@ export function SchemeDetailClient() {
             </section>
 
             {/* Scheme Details */}
-            <section className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-3">
+            <section className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-3">
               <h2 className="font-headline text-xl font-semibold text-navy">
                 Overview &amp; Benefits
               </h2>
@@ -360,7 +360,7 @@ export function SchemeDetailClient() {
             </section>
 
             {/* Eligibility & Key Rules */}
-            <section className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-3">
+            <section className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-3">
               <h2 className="font-headline text-xl font-semibold text-navy">
                 Eligibility Criteria
               </h2>
@@ -378,7 +378,7 @@ export function SchemeDetailClient() {
             {/* Interactive Document Checklist */}
             <section
               id="checklist"
-              className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4"
+              className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -394,7 +394,7 @@ export function SchemeDetailClient() {
                     <button
                       type="button"
                       onClick={() => void saveChecklist()}
-                      className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-sm font-semibold cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-base" aria-hidden="true">
                         playlist_add_check
@@ -404,7 +404,7 @@ export function SchemeDetailClient() {
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="min-h-[40px] px-3 py-2 rounded border border-gov-grey bg-light-surface text-navy hover:bg-gov-light text-sm font-medium cursor-pointer"
+                      className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200/90 bg-white text-navy hover:bg-gov-light text-sm font-medium cursor-pointer"
                     >
                       Print
                     </button>
@@ -483,7 +483,7 @@ export function SchemeDetailClient() {
             </section>
 
             {/* Step-by-step Application Guide */}
-            <section className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-4">
+            <section className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="font-headline text-xl font-semibold text-navy">
                   How to Apply (Step-by-Step)
@@ -493,7 +493,7 @@ export function SchemeDetailClient() {
                     href={officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors text-xs font-semibold"
                   >
                     <span>Apply on Official Website</span>
                     <span className="material-symbols-outlined text-sm" aria-hidden="true">
@@ -508,7 +508,7 @@ export function SchemeDetailClient() {
                   {guide.steps.map((step, idx) => (
                     <li
                       key={idx}
-                      className="p-3 rounded bg-gov-light border border-gov-grey text-navy"
+                      className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-navy"
                     >
                       {step}
                     </li>
@@ -577,13 +577,13 @@ export function SchemeDetailClient() {
                       {msg.text}
                     </div>
                   ) : (
-                    <div className="bg-light-surface border border-gov-grey rounded p-4 flex flex-col gap-3">
+                    <div className="bg-white border border-slate-200/90 rounded-xl p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-3">
                       <FormattedMessage text={msg.text} />
                       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gov-grey">
                         <button
                           type="button"
                           onClick={() => (speaking ? stopSpeaking() : speak(msg.text))}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-gov-grey bg-gov-light hover:border-gov-primary text-xs font-medium text-navy cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-gov-primary text-xs font-medium text-navy cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-sm" aria-hidden="true">
                             {speaking ? "volume_off" : "volume_up"}
@@ -664,7 +664,7 @@ export function SchemeDetailClient() {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask or tap mic to speak..."
-                  className="min-w-0 flex-1 h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
+                  className="min-w-0 flex-1 h-11 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
                 />
                 <button
                   type="button"
@@ -691,7 +691,7 @@ export function SchemeDetailClient() {
                   type="submit"
                   disabled={sending || !question.trim()}
                   aria-label="Send question"
-                  className="w-11 h-11 rounded bg-gov-primary text-on-gov-primary hover:bg-navy disabled:opacity-50 flex items-center justify-center shrink-0 cursor-pointer"
+                  className="w-11 h-11 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs transition-colors disabled:opacity-50 flex items-center justify-center shrink-0 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-xl" aria-hidden="true">
                     send

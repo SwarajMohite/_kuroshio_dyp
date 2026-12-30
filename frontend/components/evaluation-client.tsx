@@ -78,17 +78,24 @@ export function EvaluationClient() {
     <main className="flex-1 bg-gov-light py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
         {/* Header & Actions */}
-        <section className="rounded border border-gov-grey bg-gov-sky text-on-gov-sky p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-navy">
-              Module 8 — Live Measured Performance Report
+        <section className="sevarth-page-header p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-navy to-gov-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+              <span className="material-symbols-outlined text-[22px] text-gov-teal" aria-hidden="true">
+                analytics
+              </span>
             </span>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-navy">
-              Synthetic Persona Evaluation &amp; Accuracy Report
-            </h1>
-            <p className="text-xs sm:text-sm text-navy max-w-3xl">
-              Executes Sevarth&apos;s production eligibility, follow-up, document roadmap, and readiness engines against the controlled synthetic persona suite. All numbers are computed dynamically per run.
-            </p>
+            <div className="flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gov-primary">
+                Module 8 — Live Measured Performance
+              </span>
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-navy tracking-tight">
+                Synthetic Persona Evaluation Report
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
+                Executes Sevarth&apos;s production eligibility, follow-up, document roadmap, and readiness engines against the controlled synthetic persona suite.
+              </p>
+            </div>
           </div>
 
           <div className="no-print flex flex-wrap gap-2 shrink-0">
@@ -96,7 +103,7 @@ export function EvaluationClient() {
               type="button"
               disabled={busy}
               onClick={() => void executeEvaluation()}
-              className="px-4 py-2 rounded bg-navy text-on-navy hover:bg-gov-primary text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-navy text-white hover:bg-gov-primary text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
             >
               {busy ? "Running..." : report ? "Refresh Results" : "Run Evaluation"}
             </button>
@@ -105,14 +112,14 @@ export function EvaluationClient() {
                 <button
                   type="button"
                   onClick={exportJsonReport}
-                  className="px-3.5 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-gov-primary hover:border-gov-primary hover:bg-gov-sky/40 text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  Export JSON Report
+                  Export JSON
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3.5 py-2 rounded border border-gov-grey bg-light-surface text-navy hover:bg-gov-light text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-navy hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Print Report
                 </button>
@@ -122,7 +129,7 @@ export function EvaluationClient() {
         </section>
 
         {busy && !report ? (
-          <div className="rounded border border-gov-grey bg-light-surface p-8 text-center text-sm text-gov-text">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-8 shadow-[0_1px_2px_rgba(10,37,64,0.03)] text-center text-sm text-gov-text">
             Running production evaluation across synthetic personas...
           </div>
         ) : error ? (
@@ -135,7 +142,7 @@ export function EvaluationClient() {
         ) : report ? (
           <>
             {/* Run Metadata */}
-            <div className="rounded border border-gov-grey bg-light-surface p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-gov-text">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-wrap items-center justify-between gap-2 text-xs text-gov-text">
               <span>
                 <strong>Run ID:</strong> <code>{report.run_id}</code>
               </span>
@@ -150,11 +157,11 @@ export function EvaluationClient() {
 
             {/* A. OVERALL EVALUATION SUMMARY */}
             <section aria-label="Overall Evaluation Summary" className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="rounded border border-gov-grey bg-light-surface p-4">
+              <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
                 <div className="text-2xl font-bold text-navy">{report.total_personas}</div>
                 <div className="text-xs text-gov-text">Personas Tested</div>
               </div>
-              <div className="rounded border border-gov-grey bg-light-surface p-4">
+              <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
                 <div className="text-2xl font-bold text-navy">{report.total_scenarios}</div>
                 <div className="text-xs text-gov-text">Scheme Scenarios</div>
               </div>
@@ -170,7 +177,7 @@ export function EvaluationClient() {
                 </div>
                 <div className="text-xs text-light-on-error-container">Incorrect</div>
               </div>
-              <div className="rounded border border-gov-primary/40 bg-gov-sky/20 p-4">
+              <div className="rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 to-teal-50/60 p-4">
                 <div className="text-2xl font-bold text-navy">
                   {formatMetric(report.eligibility_metrics.accuracy_pct)}
                 </div>
@@ -180,7 +187,7 @@ export function EvaluationClient() {
 
             {/* B & C. CLASSIFICATION PERFORMANCE & CONFUSION MATRIX */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <section className="lg:col-span-7 rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-3">
+              <section className="lg:col-span-7 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-3">
                 <h2 className="font-headline text-lg font-semibold text-navy">
                   Classification Performance (Macro F1:{" "}
                   {formatMetric(report.eligibility_metrics.macro_f1_pct)})
@@ -213,7 +220,7 @@ export function EvaluationClient() {
                 </div>
               </section>
 
-              <section className="lg:col-span-5 rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-3">
+              <section className="lg:col-span-5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-3">
                 <h2 className="font-headline text-lg font-semibold text-navy">
                   Confusion Matrix (Expected ↓ vs Actual →)
                 </h2>
@@ -263,7 +270,7 @@ export function EvaluationClient() {
 
             {/* D & E. UNCERTAINTY HANDLING & DOCUMENT EVALUATION */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <section className="rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-3">
+              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-3">
                 <h2 className="font-headline text-lg font-semibold text-navy">
                   Uncertainty &amp; Follow-Up Handling (Module 5)
                 </h2>
@@ -307,7 +314,7 @@ export function EvaluationClient() {
                 </dl>
               </section>
 
-              <section className="rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-3">
+              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-3">
                 <h2 className="font-headline text-lg font-semibold text-navy">
                   Document Checklist &amp; Readiness Evaluation (Modules 6 &amp; 7)
                 </h2>
@@ -365,7 +372,7 @@ export function EvaluationClient() {
             )}
 
             {/* F. PERSONA RESULTS */}
-            <section className="rounded border border-gov-grey bg-light-surface p-5 flex flex-col gap-4">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)] flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-headline text-lg font-semibold text-navy">
                   Per-Persona &amp; Scenario Results ({report.total_personas} personas)

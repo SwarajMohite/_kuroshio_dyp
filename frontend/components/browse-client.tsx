@@ -53,27 +53,33 @@ function SchemeCard({
   matchReasons?: string[];
 }) {
   return (
-    <article className="h-full min-w-0 bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col justify-between gap-4 hover:border-gov-primary transition-colors">
+    <article className="group h-full min-w-0 bg-white border border-slate-200/90 rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(10,37,64,0.04)] hover:border-gov-primary/40 hover:shadow-[0_12px_28px_-12px_rgba(10,37,64,0.14)] transition-all duration-200">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="px-2.5 py-1 rounded bg-gov-light border border-gov-grey text-navy text-xs font-medium truncate max-w-[70%]">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-gov-sky text-gov-primary text-[11px] font-semibold truncate max-w-[70%]">
             {scheme.category}
           </span>
           <SaveSchemeButton slug={scheme.slug} />
         </div>
 
         <div>
-          <h3 className="font-headline text-lg font-semibold text-navy leading-snug break-words">
+          <h3 className="font-headline text-[17px] font-bold text-navy leading-snug break-words group-hover:text-gov-primary transition-colors">
             <Link
               href={`/schemes/${encodeURIComponent(scheme.slug)}`}
-              className="hover:text-gov-primary hover:underline"
+              className="hover:underline underline-offset-2"
             >
               {scheme.name}
             </Link>
           </h3>
-          <p className="text-xs text-gov-text mt-1">
-            {scheme.level} Scheme {scheme.tags ? `• ${scheme.tags}` : ""}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] font-medium text-slate-500">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-300" aria-hidden="true" />
+              {scheme.level} Scheme
+            </span>
+            {scheme.tags && (
+              <span className="truncate max-w-[220px]">• {scheme.tags}</span>
+            )}
+          </div>
         </div>
 
         {matchReasons && matchReasons.length > 0 && (
@@ -81,31 +87,34 @@ function SchemeCard({
             {matchReasons.slice(0, 3).map((reason) => (
               <span
                 key={reason}
-                className="px-2 py-0.5 rounded bg-success-container text-on-success-container text-xs font-medium"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-[11px] font-medium"
               >
+                <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                  check_circle
+                </span>
                 {reason}
               </span>
             ))}
           </div>
         )}
 
-        <p className="text-sm text-gov-text line-clamp-3 break-words">
+        <p className="text-[13px] leading-relaxed text-slate-600 line-clamp-3 break-words">
           {scheme.details || "Open details to view full eligibility and benefits."}
         </p>
       </div>
 
-      <footer className="pt-4 border-t border-gov-grey flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <span className="text-xs font-semibold text-light-secondary line-clamp-2 max-w-full break-words sm:max-w-[55%]">
+      <footer className="pt-4 border-t border-slate-100 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <span className="text-xs font-semibold text-emerald-700 line-clamp-2 max-w-full break-words sm:max-w-[55%]">
           {scheme.benefits
             ? scheme.benefits.slice(0, 90)
             : "Benefit details in record"}
         </span>
         <Link
           href={`/schemes/${encodeURIComponent(scheme.slug)}`}
-          className="inline-flex w-full items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-gov-primary text-on-gov-primary hover:bg-navy text-sm font-semibold transition-colors sm:w-auto sm:shrink-0"
+          className="inline-flex w-full items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white hover:bg-gov-primary text-xs font-semibold transition-colors sm:w-auto sm:shrink-0"
         >
           <span>View Details</span>
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className="material-symbols-outlined text-[15px] transition-transform group-hover:translate-x-0.5" aria-hidden="true">
             arrow_forward
           </span>
         </Link>
@@ -238,85 +247,111 @@ export function BrowseClient() {
 
   return (
     <main className="flex-1 flex flex-col">
-      {/* Hero / Banner (#84C5E2 with #0B2E42 text) */}
-      <section className="bg-gov-sky text-on-gov-sky border-b border-gov-grey">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 flex flex-col gap-8">
-          <div className="max-w-[720px] mx-auto text-center flex flex-col items-center gap-4">
-            <span className="px-3 py-1 rounded bg-light-surface border border-gov-grey text-navy text-xs font-medium">
-              #GOVERNMENTSCHEMES • #SCHEMESFORYOU
+      {/* Executive Deep Navy Hero */}
+      <section className="sevarth-hero-bg text-white overflow-hidden">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 lg:pt-20 lg:pb-20 flex flex-col gap-10">
+          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-5">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-sky-100 text-xs font-semibold tracking-wide backdrop-blur-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-gov-teal" aria-hidden="true" />
+              Unified Central &amp; State Welfare Portal
             </span>
-            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-semibold text-navy text-balance">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[52px] font-bold text-white leading-[1.12] tracking-tight text-balance">
               {language === "hi"
                 ? "एक मंच, सभी सरकारी योजनाएं और सहायता"
-                : "One Platform, Endless Government Benefits"}
+                : "Discover the government benefits built for you"}
             </h1>
-            <p className="text-base text-navy text-pretty max-w-[720px]">
+            <p className="text-base sm:text-lg text-slate-300 text-pretty max-w-2xl leading-relaxed">
               {language === "hi"
                 ? "योजना खोजें, पात्रता जांचें और सहायक AI से दस्तावेज़ों की सूची प्राप्त करें।"
-                : "Search, filter, and check your eligibility across Central and State welfare schemes with Sahayak RAG AI guidance."}
+                : "Search 3,400+ verified Central and State welfare schemes, check your eligibility in minutes, and get cited guidance from Sahayak AI."}
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
               <a
                 href="#scheme-explorer"
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded bg-gov-primary text-on-gov-primary hover:bg-navy transition-colors font-semibold"
+                className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-white text-navy hover:bg-sky-50 shadow-lg shadow-black/20 transition-all font-semibold text-sm"
               >
-                <span>Find Schemes For You</span>
-                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                <span>Explore Schemes</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   arrow_forward
                 </span>
               </a>
               <Link
-                href="/sahayak"
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded bg-light-surface border border-gov-primary text-gov-primary hover:bg-gov-light transition-colors font-semibold"
+                href="/check"
+                className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-gov-primary text-white hover:bg-gov-blue border border-sky-400/30 transition-all font-semibold text-sm"
               >
-                <span className="material-symbols-outlined text-lg text-gov-blue" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  fact_check
+                </span>
+                <span>Check Eligibility</span>
+              </Link>
+              <Link
+                href="/sahayak"
+                className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-white/10 text-white hover:bg-white/15 border border-white/20 backdrop-blur-xs transition-all font-semibold text-sm"
+              >
+                <span className="material-symbols-outlined text-[18px] text-gov-teal" aria-hidden="true">
                   auto_awesome
                 </span>
-                <span>Ask Sahayak RAG</span>
+                <span>Ask Sahayak AI</span>
               </Link>
             </div>
           </div>
 
-          {/* 3 Stat Cards (White + #C5C8CF border) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto w-full">
-            <div className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 text-center flex flex-col gap-1">
-              <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
-                {meta ? meta.total.toLocaleString("en-IN") : "3,400"}
+          {/* Clean Stat Metrics Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto w-full pt-2">
+            <div className="bg-white/[0.07] border border-white/12 backdrop-blur-xs rounded-2xl p-5 sm:p-6 text-center flex flex-col gap-1">
+              <span className="font-display text-3xl md:text-4xl font-bold text-white tabular-nums tracking-tight">
+                {meta ? meta.total.toLocaleString("en-IN") : "3,400+"}
               </span>
-              <span className="text-sm font-medium text-gov-text">
+              <span className="text-xs font-medium text-sky-200/90 uppercase tracking-wider mt-0.5">
                 Total Welfare Schemes
               </span>
             </div>
-            <div className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 text-center flex flex-col gap-1">
-              <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
+            <div className="bg-white/[0.07] border border-white/12 backdrop-blur-xs rounded-2xl p-5 sm:p-6 text-center flex flex-col gap-1">
+              <span className="font-display text-3xl md:text-4xl font-bold text-white tabular-nums tracking-tight">
                 {meta?.levels?.Central
                   ? meta.levels.Central.toLocaleString("en-IN")
                   : "541"}
               </span>
-              <span className="text-sm font-medium text-gov-text">
-                Central Schemes
+              <span className="text-xs font-medium text-sky-200/90 uppercase tracking-wider mt-0.5">
+                Central Government
               </span>
             </div>
-            <div className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 text-center flex flex-col gap-1">
-              <span className="font-display text-3xl md:text-4xl font-semibold text-navy tabular-nums">
+            <div className="bg-white/[0.07] border border-white/12 backdrop-blur-xs rounded-2xl p-5 sm:p-6 text-center flex flex-col gap-1">
+              <span className="font-display text-3xl md:text-4xl font-bold text-white tabular-nums tracking-tight">
                 {meta?.levels?.State
                   ? meta.levels.State.toLocaleString("en-IN")
                   : "2,859"}
               </span>
-              <span className="text-sm font-medium text-gov-text">
-                States &amp; UTs Schemes
+              <span className="text-xs font-medium text-sky-200/90 uppercase tracking-wider mt-0.5">
+                States &amp; Union Territories
               </span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Tabbed Browse by Categories / States / Tags (White Section) */}
-      <section aria-labelledby="browse-heading" className="bg-light-surface py-10">
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-          <div className="flex flex-col items-center text-center gap-4">
+      {/* Tabbed Browse by Categories / States / Tags */}
+      <section aria-labelledby="browse-heading" className="bg-white border-b border-slate-200/80 py-14">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-gov-primary">
+                Quick Discovery
+              </span>
+              <h2
+                id="browse-heading"
+                className="font-headline text-2xl md:text-3xl font-bold text-navy"
+              >
+                {activeBrowse === "categories"
+                  ? "Browse schemes by category"
+                  : activeBrowse === "states"
+                    ? "Browse schemes by State / UT"
+                    : "Browse by target group & tags"}
+              </h2>
+            </div>
+
             <div
-              className="inline-flex flex-wrap justify-center max-w-full items-center gap-1 p-1 rounded bg-gov-light border border-gov-grey"
+              className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70 self-start md:self-auto"
               role="tablist"
               aria-label="Browse by"
             >
@@ -325,10 +360,10 @@ export function BrowseClient() {
                 role="tab"
                 aria-selected={activeBrowse === "categories"}
                 onClick={() => setActiveBrowse("categories")}
-                className={`px-4 py-2 rounded text-sm font-medium cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-all cursor-pointer ${
                   activeBrowse === "categories"
-                    ? "bg-gov-primary text-on-gov-primary"
-                    : "text-gov-text hover:bg-light-surface"
+                    ? "bg-white text-navy shadow-xs"
+                    : "text-slate-600 hover:text-navy"
                 }`}
               >
                 Categories
@@ -338,10 +373,10 @@ export function BrowseClient() {
                 role="tab"
                 aria-selected={activeBrowse === "states"}
                 onClick={() => setActiveBrowse("states")}
-                className={`px-4 py-2 rounded text-sm font-medium cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-all cursor-pointer ${
                   activeBrowse === "states"
-                    ? "bg-gov-primary text-on-gov-primary"
-                    : "text-gov-text hover:bg-light-surface"
+                    ? "bg-white text-navy shadow-xs"
+                    : "text-slate-600 hover:text-navy"
                 }`}
               >
                 States / UTs
@@ -351,25 +386,15 @@ export function BrowseClient() {
                 role="tab"
                 aria-selected={activeBrowse === "tags"}
                 onClick={() => setActiveBrowse("tags")}
-                className={`px-4 py-2 rounded text-sm font-medium cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-all cursor-pointer ${
                   activeBrowse === "tags"
-                    ? "bg-gov-primary text-on-gov-primary"
-                    : "text-gov-text hover:bg-light-surface"
+                    ? "bg-white text-navy shadow-xs"
+                    : "text-slate-600 hover:text-navy"
                 }`}
               >
-                Target Groups &amp; Tags
+                Target Groups
               </button>
             </div>
-            <h2
-              id="browse-heading"
-              className="font-headline text-2xl md:text-3xl font-semibold text-navy"
-            >
-              {activeBrowse === "categories"
-                ? "Find schemes based on categories"
-                : activeBrowse === "states"
-                  ? "Browse schemes by State / UT mentions"
-                  : "Browse by target group & scheme tags"}
-            </h2>
           </div>
 
           {activeBrowse === "categories" && (
@@ -386,26 +411,28 @@ export function BrowseClient() {
                       .getElementById("scheme-explorer")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="bg-light-surface border border-gov-grey hover:border-gov-primary rounded p-4 flex flex-col items-center text-center gap-2 transition-colors cursor-pointer"
+                  className="group bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-gov-primary/40 rounded-xl p-5 flex flex-col items-center text-center gap-3 hover:shadow-md transition-all duration-200 cursor-pointer"
                 >
-                  <span className="w-12 h-12 rounded bg-gov-light text-gov-blue flex items-center justify-center">
-                    <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                  <span className="w-12 h-12 rounded-xl bg-gov-sky text-gov-primary group-hover:bg-gov-primary group-hover:text-white flex items-center justify-center transition-colors">
+                    <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
                       {CATEGORY_ICONS[idx % CATEGORY_ICONS.length]}
                     </span>
                   </span>
-                  <span className="text-xs font-medium text-light-secondary">
-                    {item.count.toLocaleString("en-IN")} Schemes
-                  </span>
-                  <span className="font-semibold text-sm text-navy line-clamp-2">
-                    {item.name}
-                  </span>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-semibold text-[13px] text-navy line-clamp-2 leading-snug">
+                      {item.name}
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {item.count.toLocaleString("en-IN")} schemes
+                    </span>
+                  </div>
                 </button>
               ))}
             </div>
           )}
 
           {activeBrowse === "states" && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
               {topStates.map((st) => (
                 <button
                   key={st.name}
@@ -418,10 +445,10 @@ export function BrowseClient() {
                       .getElementById("scheme-explorer")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="p-4 rounded bg-light-surface border border-gov-grey hover:border-gov-primary text-left flex items-center justify-between gap-2 cursor-pointer"
+                  className="p-4 rounded-xl bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-gov-primary/40 hover:shadow-sm text-left flex items-center justify-between gap-2 transition-all cursor-pointer"
                 >
-                  <span className="font-semibold text-navy">{st.name}</span>
-                  <span className="text-xs font-medium text-light-secondary">
+                  <span className="font-semibold text-sm text-navy truncate">{st.name}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-xs font-semibold text-gov-primary tabular-nums">
                     {st.count}
                   </span>
                 </button>
@@ -430,7 +457,7 @@ export function BrowseClient() {
           )}
 
           {activeBrowse === "tags" && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
               {topTags.map((t) => (
                 <button
                   key={t.name}
@@ -443,10 +470,10 @@ export function BrowseClient() {
                       .getElementById("scheme-explorer")
                       ?.scrollIntoView({ behavior: "smooth" });
                   }}
-                  className="p-4 rounded bg-light-surface border border-gov-grey hover:border-gov-primary text-left flex items-center justify-between gap-2 cursor-pointer"
+                  className="p-4 rounded-xl bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-gov-primary/40 hover:shadow-sm text-left flex items-center justify-between gap-2 transition-all cursor-pointer"
                 >
-                  <span className="font-semibold text-navy">{t.name}</span>
-                  <span className="text-xs font-medium text-light-secondary">
+                  <span className="font-semibold text-sm text-navy truncate">{t.name}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-xs font-semibold text-gov-primary tabular-nums">
                     {t.count}
                   </span>
                 </button>
@@ -456,217 +483,222 @@ export function BrowseClient() {
         </div>
       </section>
 
-      {/* Search, Fill & Filter Explorer (Alternate #EDEEF0 Section) */}
+      {/* Search, Fill & Filter Explorer */}
       <section
         id="scheme-explorer"
         aria-labelledby="explorer-heading"
-        className="bg-gov-light border-y border-gov-grey py-10"
+        className="bg-gov-light py-14"
       >
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-          <div className="bg-light-surface border border-gov-grey rounded p-4 sm:p-6 flex flex-col gap-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2
-                  id="explorer-heading"
-                  className="font-headline text-2xl font-semibold text-navy"
+          <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 flex flex-col gap-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2
+                    id="explorer-heading"
+                    className="font-headline text-xl sm:text-2xl font-bold text-navy"
+                  >
+                    Scheme Explorer
+                  </h2>
+                  <p className="text-sm text-slate-500 mt-0.5">
+                    Filter across Central &amp; State schemes by coverage, state, category, benefit type, or target group.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:text-navy hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  Search, fill your details &amp; filter schemes
-                </h2>
-                <p className="text-sm text-gov-text">
-                  Filter across Central &amp; State schemes by coverage, state, category, benefit type, or target group.
-                </p>
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    restart_alt
+                  </span>
+                  Reset filters
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="self-start sm:self-auto text-sm font-medium text-gov-primary hover:underline cursor-pointer"
-              >
-                Reset all filters
-              </button>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label
-                  htmlFor="filter-query"
-                  className="block text-sm font-semibold text-navy mb-1"
-                >
-                  Keyword (or Voice)
-                </label>
-                <div className="relative">
-                  <input
-                    id="filter-query"
-                    type="text"
-                    value={query}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label
+                    htmlFor="filter-query"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Keyword (or Voice)
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="filter-query"
+                      type="text"
+                      value={query}
+                      onChange={(e) => {
+                        setSuggestMode(false);
+                        setQuery(e.target.value);
+                        setPage(1);
+                      }}
+                      placeholder="e.g. Farmer, Scholarship, ₹6000"
+                      className="w-full h-10 pl-3.5 pr-10 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-navy placeholder:text-slate-400 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        listening
+                          ? stopListening()
+                          : startListening((text) => {
+                              setSuggestMode(false);
+                              setQuery(text);
+                              setPage(1);
+                            })
+                      }
+                      aria-label={listening ? "Stop voice input" : "Speak keyword"}
+                      className={`absolute right-2.5 top-2 p-0.5 rounded cursor-pointer ${
+                        listening ? "text-light-error animate-pulse" : "text-slate-400 hover:text-gov-primary"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        {listening ? "mic_off" : "mic"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="filter-level"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Coverage Level
+                  </label>
+                  <select
+                    id="filter-level"
+                    value={level}
                     onChange={(e) => {
                       setSuggestMode(false);
-                      setQuery(e.target.value);
+                      setLevel(e.target.value);
                       setPage(1);
                     }}
-                    placeholder="e.g. Farmer, Scholarship, ₹6000"
-                    className="w-full h-11 pl-3 pr-10 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      listening
-                        ? stopListening()
-                        : startListening((text) => {
-                            setSuggestMode(false);
-                            setQuery(text);
-                            setPage(1);
-                          })
-                    }
-                    aria-label={listening ? "Stop voice input" : "Speak keyword"}
-                    className={`absolute right-2.5 top-2.5 cursor-pointer ${
-                      listening ? "text-light-error animate-pulse" : "text-gov-blue hover:text-navy"
-                    }`}
+                    className="w-full h-10 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-navy text-sm"
                   >
-                    <span className="material-symbols-outlined text-xl" aria-hidden="true">
-                      {listening ? "mic_off" : "mic"}
-                    </span>
-                  </button>
+                    <option value="">All Levels (Central &amp; State)</option>
+                    <option value="Central">Central</option>
+                    <option value="State">State / UT</option>
+                  </select>
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="filter-level"
-                  className="block text-sm font-semibold text-navy mb-1"
-                >
-                  Coverage Level
-                </label>
-                <select
-                  id="filter-level"
-                  value={level}
-                  onChange={(e) => {
-                    setSuggestMode(false);
-                    setLevel(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
-                >
-                  <option value="">All Levels (Central &amp; State)</option>
-                  <option value="Central">Central</option>
-                  <option value="State">State / UT</option>
-                </select>
-              </div>
+                <div>
+                  <label
+                    htmlFor="filter-state"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    State / UT
+                  </label>
+                  <select
+                    id="filter-state"
+                    value={location}
+                    onChange={(e) => {
+                      setSuggestMode(false);
+                      setLocation(e.target.value);
+                      setPage(1);
+                    }}
+                    className="w-full h-10 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-navy text-sm"
+                  >
+                    <option value="">All States &amp; UTs</option>
+                    {(meta?.states ?? []).map((st) => (
+                      <option key={st.name} value={st.name}>
+                        {st.name} ({st.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label
-                  htmlFor="filter-state"
-                  className="block text-sm font-semibold text-navy mb-1"
-                >
-                  State / UT
-                </label>
-                <select
-                  id="filter-state"
-                  value={location}
-                  onChange={(e) => {
-                    setSuggestMode(false);
-                    setLocation(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
-                >
-                  <option value="">All States &amp; UTs</option>
-                  {(meta?.states ?? []).map((st) => (
-                    <option key={st.name} value={st.name}>
-                      {st.name} ({st.count})
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <div>
+                  <label
+                    htmlFor="filter-category"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Category
+                  </label>
+                  <select
+                    id="filter-category"
+                    value={category}
+                    onChange={(e) => {
+                      setSuggestMode(false);
+                      setCategory(e.target.value);
+                      setPage(1);
+                    }}
+                    className="w-full h-10 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-navy text-sm"
+                  >
+                    <option value="">All Categories</option>
+                    {(meta?.categories ?? []).map((cat) => (
+                      <option key={cat.name} value={cat.name}>
+                        {cat.name} ({cat.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label
-                  htmlFor="filter-category"
-                  className="block text-sm font-semibold text-navy mb-1"
-                >
-                  Category
-                </label>
-                <select
-                  id="filter-category"
-                  value={category}
-                  onChange={(e) => {
-                    setSuggestMode(false);
-                    setCategory(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
-                >
-                  <option value="">All Categories</option>
-                  {(meta?.categories ?? []).map((cat) => (
-                    <option key={cat.name} value={cat.name}>
-                      {cat.name} ({cat.count})
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <div>
+                  <label
+                    htmlFor="filter-benefit"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Benefit Type
+                  </label>
+                  <select
+                    id="filter-benefit"
+                    value={benefit}
+                    onChange={(e) => {
+                      setSuggestMode(false);
+                      setBenefit(e.target.value);
+                      setPage(1);
+                    }}
+                    className="w-full h-10 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-navy text-sm"
+                  >
+                    <option value="">Any Benefit</option>
+                    <option value="scholarship">Scholarship / Stipend</option>
+                    <option value="loan">Loan / Credit</option>
+                    <option value="pension">Pension</option>
+                    <option value="insurance">Insurance</option>
+                    <option value="subsidy">Subsidy / Grant</option>
+                    <option value="financial assistance">Financial Assistance</option>
+                  </select>
+                </div>
 
-              <div>
-                <label
-                  htmlFor="filter-benefit"
-                  className="block text-sm font-semibold text-navy mb-1"
-                >
-                  Benefit Type
-                </label>
-                <select
-                  id="filter-benefit"
-                  value={benefit}
-                  onChange={(e) => {
-                    setSuggestMode(false);
-                    setBenefit(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
-                >
-                  <option value="">Any Benefit</option>
-                  <option value="scholarship">Scholarship / Stipend</option>
-                  <option value="loan">Loan / Credit</option>
-                  <option value="pension">Pension</option>
-                  <option value="insurance">Insurance</option>
-                  <option value="subsidy">Subsidy / Grant</option>
-                  <option value="financial assistance">Financial Assistance</option>
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="filter-tag"
-                  className="block text-sm font-semibold text-navy mb-1"
-                >
-                  Target Group / Tag
-                </label>
-                <select
-                  id="filter-tag"
-                  value={tag}
-                  onChange={(e) => {
-                    setSuggestMode(false);
-                    setTag(e.target.value);
-                    setPage(1);
-                  }}
-                  className="w-full h-11 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary focus-visible:ring-2 focus-visible:ring-gov-primary"
-                >
-                  <option value="">All Tags</option>
-                  {(meta?.top_tags ?? []).map((t) => (
-                    <option key={t.name} value={t.name}>
-                      {t.name} ({t.count})
-                    </option>
-                  ))}
-                </select>
+                <div>
+                  <label
+                    htmlFor="filter-tag"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Target Group / Tag
+                  </label>
+                  <select
+                    id="filter-tag"
+                    value={tag}
+                    onChange={(e) => {
+                      setSuggestMode(false);
+                      setTag(e.target.value);
+                      setPage(1);
+                    }}
+                    className="w-full h-10 px-3 rounded-lg bg-slate-50/70 focus:bg-white border border-slate-200 text-navy text-sm"
+                  >
+                    <option value="">All Tags</option>
+                    {(meta?.top_tags ?? []).map((t) => (
+                      <option key={t.name} value={t.name}>
+                        {t.name} ({t.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
-            {/* Quick Eligibility / Scheme Suggester Bar */}
-            <div className="pt-4 border-t border-gov-grey flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            {/* Smart Suggest Accent Strip */}
+            <div className="bg-gradient-to-r from-sky-50/90 to-teal-50/60 border-t border-sky-100 px-5 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
                 <div>
                   <label
                     htmlFor="suggest-occupation"
-                    className="block text-xs font-semibold text-navy mb-1"
+                    className="block text-xs font-semibold text-navy mb-1.5"
                   >
-                    Occupation / Role (for Smart Suggest)
+                    Occupation / Role (Smart Suggest)
                   </label>
                   <input
                     id="suggest-occupation"
@@ -674,13 +706,13 @@ export function BrowseClient() {
                     value={occupation}
                     onChange={(e) => setOccupation(e.target.value)}
                     placeholder="e.g. Farmer, Student, Fisherman, Women"
-                    className="w-full h-10 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                    className="w-full h-10 px-3.5 rounded-lg bg-white border border-sky-200/80 text-navy placeholder:text-slate-400 text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="suggest-income"
-                    className="block text-xs font-semibold text-navy mb-1"
+                    className="block text-xs font-semibold text-navy mb-1.5"
                   >
                     Income Tier
                   </label>
@@ -688,7 +720,7 @@ export function BrowseClient() {
                     id="suggest-income"
                     value={income}
                     onChange={(e) => setIncome(e.target.value)}
-                    className="w-full h-10 px-3 rounded bg-light-surface border border-input-border text-gov-text text-sm focus:outline-none focus:border-gov-primary"
+                    className="w-full h-10 px-3 rounded-lg bg-white border border-sky-200/80 text-navy text-sm"
                   >
                     <option value="">Any Income</option>
                     <option value="low">Low Income / BPL / EWS</option>
@@ -697,17 +729,17 @@ export function BrowseClient() {
                   </select>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => void runSuggest()}
                   disabled={suggestBusy}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded bg-navy text-on-navy hover:bg-gov-primary text-sm font-semibold cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-gov-primary text-white hover:bg-navy shadow-xs text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     auto_awesome
                   </span>
-                  <span>{suggestBusy ? "Matching..." : "Suggest Matching Schemes"}</span>
+                  <span>{suggestBusy ? "Matching..." : "Suggest Matches"}</span>
                 </button>
                 {suggestMode && (
                   <button
@@ -716,7 +748,7 @@ export function BrowseClient() {
                       setSuggestMode(false);
                       setSuggestResults(null);
                     }}
-                    className="h-10 px-3 rounded border border-gov-grey bg-light-surface text-gov-text text-sm hover:bg-gov-light cursor-pointer"
+                    className="h-10 px-3.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
                   >
                     Back to All
                   </button>
@@ -726,8 +758,8 @@ export function BrowseClient() {
           </div>
 
           {/* Live Results Count */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-gov-text">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <p className="text-sm font-medium text-slate-600">
               {suggestMode
                 ? `Showing top ${suggestResults?.length ?? 0} matching schemes`
                 : busy
@@ -736,9 +768,9 @@ export function BrowseClient() {
             </p>
             <Link
               href="/profile#saved"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-gov-primary hover:underline"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-navy hover:border-gov-primary hover:text-gov-primary transition-colors"
             >
-              <span className="material-symbols-outlined text-lg text-gov-blue" aria-hidden="true">
+              <span className="material-symbols-outlined text-[16px] text-gov-primary" aria-hidden="true">
                 bookmark
               </span>
               <span>Saved ({savedSchemes.length})</span>
@@ -747,7 +779,7 @@ export function BrowseClient() {
 
           {/* Error or Results Grid */}
           {error ? (
-            <div className="bg-light-error-container border border-light-error rounded p-6 text-light-on-error-container">
+            <div className="bg-light-error-container border border-red-200 rounded-xl p-6 text-light-on-error-container">
               <strong className="block font-semibold">
                 Could not load scheme records
               </strong>
@@ -757,7 +789,7 @@ export function BrowseClient() {
             </div>
           ) : suggestMode ? (
             suggestResults && suggestResults.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
                 {suggestResults.map((match) => (
                   <SchemeCard
                     key={match.scheme.slug}
@@ -767,38 +799,38 @@ export function BrowseClient() {
                 ))}
               </div>
             ) : (
-              <div className="bg-light-surface border border-gov-grey rounded p-8 text-center text-gov-text">
+              <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-600">
                 No strong matches found for those attributes. Try broadening your occupation or state filter.
               </div>
             )
           ) : busy && !results.items.length ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {Array.from({ length: 6 }, (_, i) => (
                 <div
                   key={i}
-                  className="h-64 bg-light-surface border border-gov-grey rounded animate-pulse"
+                  className="h-64 bg-white border border-slate-200 rounded-xl animate-pulse"
                 />
               ))}
             </div>
           ) : results.items.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
                 {results.items.map((scheme) => (
                   <SchemeCard key={scheme.slug} scheme={scheme} />
                 ))}
               </div>
 
               {results.total > results.page_size && (
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-6">
                   <button
                     type="button"
                     disabled={page <= 1 || busy}
                     onClick={() => setPage((p) => p - 1)}
-                    className="px-2 sm:px-4 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light disabled:opacity-50 text-xs sm:text-sm font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-navy hover:border-gov-primary hover:text-gov-primary disabled:opacity-40 text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer"
                   >
                     ← Previous
                   </button>
-                  <span className="text-xs sm:text-sm font-medium text-center text-navy">
+                  <span className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-navy tabular-nums">
                     Page {page} of {Math.ceil(results.total / results.page_size)}
                   </span>
                   <button
@@ -808,7 +840,7 @@ export function BrowseClient() {
                       busy
                     }
                     onClick={() => setPage((p) => p + 1)}
-                    className="px-2 sm:px-4 py-2 rounded border border-gov-primary bg-light-surface text-gov-primary hover:bg-gov-light disabled:opacity-50 text-xs sm:text-sm font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-navy hover:border-gov-primary hover:text-gov-primary disabled:opacity-40 text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer"
                   >
                     Next →
                   </button>
@@ -816,14 +848,14 @@ export function BrowseClient() {
               )}
             </>
           ) : (
-            <div className="bg-light-surface border border-gov-grey rounded p-8 text-center flex flex-col items-center gap-3">
-              <p className="text-gov-text">
+            <div className="bg-white border border-slate-200 rounded-xl p-10 text-center flex flex-col items-center gap-3">
+              <p className="text-sm text-slate-600">
                 No schemes matched your filters. Try resetting filters or asking Sahayak AI.
               </p>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="px-4 py-2 rounded bg-gov-primary text-on-gov-primary text-sm font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-gov-primary text-white hover:bg-navy text-sm font-semibold cursor-pointer"
               >
                 Clear filters
               </button>
@@ -832,89 +864,108 @@ export function BrowseClient() {
         </div>
       </section>
 
-      {/* How It Works (White Section) */}
-      <section aria-labelledby="how-heading" className="bg-light-surface py-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6 text-center">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-gov-text">How it works</span>
+      {/* How It Works */}
+      <section aria-labelledby="how-heading" className="bg-white border-t border-slate-200/80 py-16">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
+          <div className="flex flex-col gap-1.5 text-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-gov-primary">
+              Simple Process
+            </span>
             <h2
               id="how-heading"
-              className="font-headline text-2xl md:text-3xl font-semibold text-navy"
+              className="font-headline text-2xl md:text-3xl font-bold text-navy"
             >
-              Easy steps to apply for Government Schemes
+              Three steps to access your benefits
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col items-center gap-2">
-              <span className="w-12 h-12 rounded bg-gov-light text-gov-blue flex items-center justify-center">
-                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
-                  edit_note
+            <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-6 flex flex-col items-start gap-3">
+              <div className="flex items-center justify-between w-full">
+                <span className="w-11 h-11 rounded-xl bg-gov-sky text-gov-primary flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                    manage_search
+                  </span>
                 </span>
-              </span>
-              <h3 className="font-semibold text-lg text-navy">1. Filter or Match</h3>
-              <p className="text-sm text-gov-text">
-                Filter by state, category, benefit, or use Smart Suggest in Guest Mode.
+                <span className="font-display text-2xl font-bold text-slate-200">01</span>
+              </div>
+              <h3 className="font-headline font-bold text-base text-navy">Filter or Match</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Filter by state, category, and benefit type, or run Smart Suggest immediately in Guest Mode.
               </p>
             </div>
-            <div className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col items-center gap-2">
-              <span className="w-12 h-12 rounded bg-gov-light text-gov-blue flex items-center justify-center">
-                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
-                  manage_search
+
+            <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-6 flex flex-col items-start gap-3">
+              <div className="flex items-center justify-between w-full">
+                <span className="w-11 h-11 rounded-xl bg-gov-sky text-gov-primary flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                    auto_awesome
+                  </span>
                 </span>
-              </span>
-              <h3 className="font-semibold text-lg text-navy">2. Ask Sahayak RAG</h3>
-              <p className="text-sm text-gov-text">
-                Get cited passages from the scheme record and a document checklist.
+                <span className="font-display text-2xl font-bold text-slate-200">02</span>
+              </div>
+              <h3 className="font-headline font-bold text-base text-navy">Ask Sahayak RAG</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Receive verified, cited passages from scheme records along with a tailored document checklist.
               </p>
             </div>
-            <div className="bg-light-surface border border-gov-grey rounded p-6 flex flex-col items-center gap-2">
-              <span className="w-12 h-12 rounded bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
-                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
-                  task_alt
+
+            <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-6 flex flex-col items-start gap-3">
+              <div className="flex items-center justify-between w-full">
+                <span className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                    task_alt
+                  </span>
                 </span>
-              </span>
-              <h3 className="font-semibold text-lg text-navy">3. Save &amp; Track</h3>
-              <p className="text-sm text-gov-text">
-                Save checklists locally as a guest, or sign in to sync your Document Vault.
+                <span className="font-display text-2xl font-bold text-slate-200">03</span>
+              </div>
+              <h3 className="font-headline font-bold text-base text-navy">Save &amp; Track</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Track checklists locally as a guest, or sign in to sync your Document Vault securely across devices.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FAQ Accordion (Alternate #EDEEF0 Section) */}
+      {/* FAQ Accordion */}
       <section
         aria-labelledby="faq-heading"
-        className="bg-gov-light border-t border-gov-grey py-10"
+        className="bg-gov-light border-t border-slate-200/80 py-14"
       >
-        <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-gov-text">
-              Frequently Asked Questions
+        <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
+          <div className="flex flex-col gap-1.5 text-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-gov-primary">
+              FAQ
             </span>
             <h2
               id="faq-heading"
-              className="font-headline text-2xl md:text-3xl font-semibold text-navy"
+              className="font-headline text-2xl md:text-3xl font-bold text-navy"
             >
-              Quick answers for citizens
+              Frequently asked questions
             </h2>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <details className="bg-light-surface border border-gov-grey rounded p-4">
-              <summary className="font-semibold text-navy cursor-pointer">
-                What can I do in Guest Mode without creating an account?
+          <div className="flex flex-col gap-3">
+            <details className="sevarth-faq bg-white border border-slate-200 rounded-xl p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
+              <summary className="flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-navy cursor-pointer">
+                <span>What can I do in Guest Mode without creating an account?</span>
+                <span className="sevarth-faq-chevron material-symbols-outlined text-slate-400 transition-transform duration-200 shrink-0" aria-hidden="true">
+                  expand_more
+                </span>
               </summary>
-              <p className="mt-2 text-sm text-gov-text">
+              <p className="mt-3 text-sm text-slate-600 leading-relaxed">
                 In Guest Mode you can search and filter all 3,400+ schemes, use the Smart Suggest matcher, ask the Sahayak RAG chatbot questions with source citations, and save schemes and document checklists in your browser.
               </p>
             </details>
-            <details className="bg-light-surface border border-gov-grey rounded p-4">
-              <summary className="font-semibold text-navy cursor-pointer">
-                When do I need to sign in or create an account?
+            <details className="sevarth-faq bg-white border border-slate-200 rounded-xl p-5 shadow-[0_1px_2px_rgba(10,37,64,0.03)]">
+              <summary className="flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-navy cursor-pointer">
+                <span>When do I need to sign in or create an account?</span>
+                <span className="sevarth-faq-chevron material-symbols-outlined text-slate-400 transition-transform duration-200 shrink-0" aria-hidden="true">
+                  expand_more
+                </span>
               </summary>
-              <p className="mt-2 text-sm text-gov-text">
+              <p className="mt-3 text-sm text-slate-600 leading-relaxed">
                 To add personal profile details and store your Document Vault securely in Supabase across sessions, create a free account or sign in from the Profile page or header.
               </p>
             </details>
